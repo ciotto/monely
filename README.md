@@ -205,6 +205,7 @@ Environment variables are read with `django-environ` from these files:
 | `SECRET_KEY`    | no       | Django secret key (random if missing; set it in production) |
 | `DEBUG`         | no       | Enables debug mode (default `False`)                        |
 | `ALLOWED_HOSTS` | no       | Comma-separated list of allowed hosts                       |
+| `CSRF_TRUSTED_ORIGINS` | no | Comma-separated origins allowed to send write requests, with scheme (e.g. `https://monely.example.com`); required when HTTPS terminates before Django |
 | `EMAIL_BACKEND` | no       | Django email backend (default: console)                     |
 
 ## Development

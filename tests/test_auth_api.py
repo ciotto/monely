@@ -81,6 +81,26 @@ class TestLogoutView:
         assert response.status_code == 204
         assert SESSION_KEY not in api_client.session
 
+    @pytest.mark.parametrize(
+        ("trusted_origins", "status_code"),
+        [([], 403), (["https://monely.example.com"], 204)],
+    )
+    def test_logout_from_https_origin(self, api_client, user, settings, trusted_origins, status_code):
+        # TLS terminates before Django, so the request looks like plain http while the browser sends an https Origin
+        settings.ALLOWED_HOSTS = ["monely.example.com"]
+        settings.CSRF_TRUSTED_ORIGINS = trusted_origins
+        api_client.force_login(user)
+        csrf_token = api_client.get(reverse("api:me"), HTTP_HOST="monely.example.com").cookies["csrftoken"].value
+
+        response = api_client.post(
+            self.url,
+            HTTP_X_CSRFTOKEN=csrf_token,
+            HTTP_HOST="monely.example.com",
+            HTTP_ORIGIN="https://monely.example.com",
+        )
+
+        assert response.status_code == status_code
+
     def test_logout_without_csrf_token(self, api_client, user):
         api_client.force_login(user)
 

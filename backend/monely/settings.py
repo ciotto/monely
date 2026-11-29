@@ -37,6 +37,10 @@ DEBUG = env.bool("DEBUG", default=False)
 
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=[])
 
+# Origins (scheme included, e.g. https://monely.example.com) allowed to send unsafe requests: needed when TLS
+# terminates before Django, which otherwise sees plain http and rejects the https Origin header
+CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
+
 
 # Application definition
 

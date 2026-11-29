@@ -29,7 +29,7 @@ Environment variables are read with `django-environ`:
 - `.env.secrets`: local secrets, ignored by git (`make touch` creates it empty).
 - `.env.docker`: overrides for the containers (e.g. `DATABASE_URL` with host `db`).
 
-Required variables: `DATABASE_URL`. Used: `SECRET_KEY`, `DEBUG` (bool), `ALLOWED_HOSTS` (list), `EMAIL_BACKEND`.
+Required variables: `DATABASE_URL`. Used: `SECRET_KEY`, `DEBUG` (bool), `ALLOWED_HOSTS` (list), `CSRF_TRUSTED_ORIGINS` (list, with scheme; required in production behind HTTPS), `EMAIL_BACKEND`.
 
 ## Commands
 
