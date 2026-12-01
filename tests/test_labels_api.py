@@ -5,7 +5,7 @@ from core.models import Category, Tag
 
 # Categories and tags share the same API: (list url name, detail url name, model)
 RESOURCES = [("api:categories", "api:category", Category), ("api:tags", "api:tag", Tag)]
-FIELDS = {Category: {"id", "name", "color", "icon"}, Tag: {"id", "name", "color"}}
+FIELDS = {Category: {"id", "name", "color", "icon"}, Tag: {"id", "name", "color", "is_archived"}}
 
 
 @pytest.fixture
@@ -149,3 +149,30 @@ class TestCategoryIcon:
         assert response.status_code == 201
         assert "icon" not in response.json()
         assert not hasattr(Tag.objects.get(), "icon")
+
+
+@pytest.mark.django_db
+class TestTagArchive:
+    def test_archive(self, user_client):
+        tag = Tag.objects.create(name="holiday-2025")
+
+        response = user_client.patch(reverse("api:tag", args=[tag.pk]), {"is_archived": True}, format="json")
+
+        assert response.status_code == 200
+        assert response.json()["is_archived"] is True
+        tag.refresh_from_db()
+        assert tag.is_archived
+
+    def test_create_not_archived(self, user_client):
+        response = user_client.post(reverse("api:tags"), {"name": "car"}, format="json")
+
+        assert response.json()["is_archived"] is False
+
+    def test_list_archived_last(self, user_client):
+        Tag.objects.create(name="Auto", is_archived=True)
+        Tag.objects.create(name="holiday")
+        Tag.objects.create(name="Car")
+
+        response = user_client.get(reverse("api:tags"))
+
+        assert [item["name"] for item in response.json()] == ["Car", "holiday", "Auto"]

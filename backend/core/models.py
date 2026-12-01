@@ -267,11 +267,18 @@ class Contribution(models.Model):
 
 
 class Tag(Label):
-    """A free-form label attached to many transactions (e.g. holiday-2026), orthogonal to the categories."""
+    """
+    A free-form label attached to many transactions (e.g. holiday-2026), orthogonal to the categories.
+
+    A tag no longer in use is archived: it stays on its transactions, but it is not given to new ones.
+    """
+
+    is_archived = models.BooleanField(_("archived"), default=False)
 
     class Meta(Label.Meta):
         verbose_name = _("tag")
         verbose_name_plural = _("tags")
+        ordering = ("is_archived", Lower("name"))
 
 
 class Transfer(models.Model):

@@ -365,9 +365,12 @@
     "icon": "Icona",
     "add": "Aggiungi",
     "edit": "Modifica",
+    "archive": "Archivia",
+    "restore": "Ripristina",
     "save": "Salva",
     "cancel": "Annulla",
-    "delete": "Elimina"
+    "delete": "Elimina",
+    "archived": "Archiviato"
   },
   "categories": {
     "title": "Categorie",
@@ -390,7 +393,8 @@
     "errors": {
       "load": "Impossibile caricare i tag: riprova più tardi.",
       "save": "Impossibile salvare il tag: riprova più tardi.",
-      "delete": "Impossibile eliminare il tag: riprova più tardi."
+      "delete": "Impossibile eliminare il tag: riprova più tardi.",
+      "archive": "Impossibile aggiornare il tag: riprova più tardi."
     }
   },
   "icons": {

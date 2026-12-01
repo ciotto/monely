@@ -69,7 +69,8 @@ onMounted(async () => {
     wallets.value = walletList.filter((wallet) => !wallet.is_archived || wallet.id === transaction?.wallet);
     users.value = userList;
     categories.value = categoryList;
-    tags.value = tagList;
+    // Archived tags are not given to new transactions, but stay on the ones that already have them
+    tags.value = tagList.filter((tag) => !tag.is_archived || transaction?.tags.includes(tag.id));
     // The occurrence of a recurring transaction is due on its next date
     // The movement has only the fields written by the bank
     const source =
@@ -93,7 +94,8 @@ onMounted(async () => {
         date: source.date,
         description: source.description,
         category: source.category ?? "",
-        tags: source.tags,
+        // A recurring transaction can still have tags archived since then
+        tags: source.tags.filter((id) => tags.value.some((tag) => tag.id === id)),
         notes: source.notes,
         beneficiary: source.beneficiary,
       });

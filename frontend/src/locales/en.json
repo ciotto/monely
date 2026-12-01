@@ -365,9 +365,12 @@
     "icon": "Icon",
     "add": "Add",
     "edit": "Edit",
+    "archive": "Archive",
+    "restore": "Restore",
     "save": "Save",
     "cancel": "Cancel",
-    "delete": "Delete"
+    "delete": "Delete",
+    "archived": "Archived"
   },
   "categories": {
     "title": "Categories",
@@ -390,7 +393,8 @@
     "errors": {
       "load": "Unable to load the tags: try again later.",
       "save": "Unable to save the tag: try again later.",
-      "delete": "Unable to delete the tag: try again later."
+      "delete": "Unable to delete the tag: try again later.",
+      "archive": "Unable to update the tag: try again later."
     }
   },
   "icons": {

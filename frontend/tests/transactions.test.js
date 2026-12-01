@@ -706,6 +706,25 @@ describe("transactions", () => {
       expect(wrapper.find("a[href='/wallets/new']").text()).toBe("Create a wallet");
     });
 
+    describe("archived tags", () => {
+      const tags = [TAGS[0], { ...TAGS[1], is_archived: true }];
+      const tagNames = (wrapper) =>
+        wrapper.findAll("input[name=tags]").map((input) => input.element.closest("label").textContent.trim());
+
+      it("are not offered to new transactions", async () => {
+        mockFetch({ ...LOOKUPS, "GET /api/tags/": [200, tags] });
+        const { wrapper } = await mountAt("/transactions/new");
+        expect(tagNames(wrapper)).toEqual(["car"]);
+      });
+
+      it("stay on the transactions that already have them", async () => {
+        mockFetch({ ...LOOKUPS, "GET /api/tags/": [200, tags], "GET /api/transactions/7/": [200, TRANSACTIONS[0]] });
+        const { wrapper } = await mountAt("/transactions/7");
+        expect(tagNames(wrapper)).toEqual(["car", "holiday-2026"]);
+        expect(wrapper.findAll("input[name=tags]").map((input) => input.element.checked)).toEqual([true, true]);
+      });
+    });
+
     it("explains when there are no tags", async () => {
       mockFetch({ ...LOOKUPS, "GET /api/tags/": [200, []] });
       const { wrapper } = await mountAt("/transactions/new");

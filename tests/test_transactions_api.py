@@ -310,6 +310,25 @@ class TestTransactionCreate:
         assert response.json() == {"wallet": ["This wallet is archived."]}
         assert not Transaction.objects.exists()
 
+    def test_create_with_archived_tags(self, user_client, wallet, tags):
+        archived = Tag.objects.create(name="holiday-2025", is_archived=True)
+
+        response = user_client.post(
+            self.url,
+            {
+                "wallet": wallet.pk,
+                "date": "2026-11-12",
+                "amount": "-5",
+                "description": "Coffee",
+                "tags": [tags[0].pk, archived.pk],
+            },
+            format="json",
+        )
+
+        assert response.status_code == 400
+        assert response.json() == {"tags": ["The tag holiday-2025 is archived."]}
+        assert not Transaction.objects.exists()
+
     def test_create_unknown_relations(self, user_client, wallet):
         response = user_client.post(
             self.url,
@@ -388,6 +407,25 @@ class TestTransactionDetail:
         assert response.status_code == 200
         transaction.refresh_from_db()
         assert transaction.amount == Decimal("-11")
+
+    def test_update_keeps_archived_tags(self, user_client, wallet, tags):
+        # Archived tags stay on the transactions that already have them
+        transaction = create_transaction(wallet, tags=tags)
+        Tag.objects.filter(pk=tags[0].pk).update(is_archived=True)
+
+        response = user_client.patch(self.url(transaction), {"tags": [tags[0].pk], "amount": "-11"}, format="json")
+
+        assert response.status_code == 200
+        assert list(transaction.tags.all()) == [tags[0]]
+
+    def test_update_adds_archived_tag(self, user_client, wallet, tags):
+        transaction = create_transaction(wallet, tags=[tags[1]])
+        Tag.objects.filter(pk=tags[0].pk).update(is_archived=True)
+
+        response = user_client.patch(self.url(transaction), {"tags": [tags[0].pk, tags[1].pk]}, format="json")
+
+        assert response.status_code == 400
+        assert response.json() == {"tags": ["The tag holiday-2026 is archived."]}
 
     def test_move_to_archived_wallet(self, user_client, wallet):
         transaction = create_transaction(wallet)

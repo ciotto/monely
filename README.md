@@ -43,7 +43,8 @@ shows where the money goes. It is designed to be used by a single household, wit
 - **Family contribution**: how much the family transfers to the joint wallets every month, in total, in one currency
   (possibly 0), from a first month on; one per currency.
 - **Tag**: free-form labels that can be attached to many transactions (e.g. `holiday-2026`, `car`), orthogonal to
-  categories.
+  categories. A tag no longer in use is archived: it stays on its transactions and in the filters, but it cannot be
+  given to new transactions or recurring transactions.
 - **Transaction**: a single money movement on a wallet, with a date, a signed amount, a description, an optional
   category, any number of tags and who it is **for**: a user or the whole family. Unless stated otherwise it is for whom
   the money of the wallet belongs to (the owner of a personal wallet, the family for a joint one); otherwise it counts

@@ -10,9 +10,11 @@ import IconPicker from "@/components/IconPicker.vue";
 const PALETTE = ["#2563eb", "#16a34a", "#dc2626", "#d97706", "#7c3aed", "#db2777", "#0891b2", "#64748b"];
 
 // Categories and tags are both names with a color, managed by the same page; only categories have an icon
+// Only tags can be archived: they stay on their transactions, but are not offered for new ones
 const props = defineProps({
   resource: { type: String, required: true },
   withIcon: { type: Boolean, default: false },
+  archivable: { type: Boolean, default: false },
 });
 
 const { t } = useI18n();
@@ -35,8 +37,9 @@ function resetDraft() {
   draft.value = fieldsOf({ name: "", color: PALETTE[items.value.length % PALETTE.length], icon: "" });
 }
 
+// Like the backend, the archived items come last
 function sortItems() {
-  items.value.sort((a, b) => a.name.localeCompare(b.name));
+  items.value.sort((a, b) => Boolean(a.is_archived) - Boolean(b.is_archived) || a.name.localeCompare(b.name));
 }
 
 // Runs a write request; the field errors returned by the backend end up in `fieldErrors`
@@ -79,6 +82,20 @@ async function rename(item) {
     Object.assign(item, updated);
     sortItems();
     editing.value = null;
+  }
+}
+
+async function toggleArchived(item) {
+  error.value = null;
+  try {
+    const updated = await apiFetch(`/${props.resource}/${item.id}/`, {
+      method: "PATCH",
+      body: { is_archived: !item.is_archived },
+    });
+    Object.assign(item, updated);
+    sortItems();
+  } catch {
+    error.value = `${props.resource}.errors.archive`;
   }
 }
 
@@ -203,11 +220,23 @@ watch(
                 :style="{ color: item.color }"
               />
               <span v-else class="size-3 shrink-0 rounded-full" :style="{ backgroundColor: item.color }" />
-              <span data-name>{{ item.name }}</span>
+              <span data-name :class="{ 'text-slate-400': item.is_archived }">{{ item.name }}</span>
+              <span v-if="item.is_archived" data-archived class="rounded bg-slate-100 px-1.5 text-xs text-slate-500">
+                {{ $t("labels.archived") }}
+              </span>
             </span>
             <span class="whitespace-nowrap">
               <button type="button" class="text-brand hover:underline" @click="startEdit(item)">
                 {{ $t("labels.edit") }}
+              </button>
+              <button
+                v-if="archivable"
+                type="button"
+                name="archive"
+                class="ml-3 text-brand hover:underline"
+                @click="toggleArchived(item)"
+              >
+                {{ $t(item.is_archived ? "labels.restore" : "labels.archive") }}
               </button>
               <button type="button" class="ml-3 text-expense hover:underline" @click="remove(item)">
                 {{ $t("labels.delete") }}

@@ -56,10 +56,15 @@ class BankMovementAdmin(admin.ModelAdmin):
     list_select_related = ("wallet",)
 
 
-@admin.register(Tag)
 class LabelAdmin(admin.ModelAdmin):
     list_display = ("name", "color")
     search_fields = ("name",)
+
+
+@admin.register(Tag)
+class TagAdmin(LabelAdmin):
+    list_display = ("name", "color", "is_archived")
+    list_filter = ("is_archived",)
 
 
 @admin.register(Category)

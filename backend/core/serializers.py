@@ -165,6 +165,7 @@ class CategorySerializer(LabelSerializer):
 class TagSerializer(LabelSerializer):
     class Meta(LabelSerializer.Meta):
         model = Tag
+        fields = LabelSerializer.Meta.fields + ("is_archived",)
 
 
 class BudgetSerializer(serializers.ModelSerializer):
@@ -229,6 +230,16 @@ class MovementSerializer(serializers.ModelSerializer):
         # Archived wallets keep their transactions, but do not receive new ones
         if value.is_archived and (self.instance is None or self.instance.wallet != value):
             raise serializers.ValidationError(_("This wallet is archived."))
+        return value
+
+    def validate_tags(self, value):
+        # Archived tags stay on their transactions, but are not given to new ones
+        kept = set() if self.instance is None else set(self.instance.tags.all())
+        archived = [tag for tag in value if tag.is_archived and tag not in kept]
+        if archived:
+            raise serializers.ValidationError(
+                [_("The tag %(name)s is archived.") % {"name": tag.name} for tag in archived]
+            )
         return value
 
     def validate_amount(self, value):

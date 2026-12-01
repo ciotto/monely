@@ -3,7 +3,7 @@ import datetime
 import pytest
 from django.urls import reverse
 
-from core.models import BankMovement, Budget, Category, RecurringTransaction, Transaction, Transfer, User, Wallet
+from core.models import BankMovement, Budget, Category, RecurringTransaction, Tag, Transaction, Transfer, User, Wallet
 
 
 @pytest.mark.django_db
@@ -41,6 +41,14 @@ class TestUserAdmin:
 
         assert response.status_code == 200
         assert "Coop" in response.content.decode()
+
+    def test_tag_changelist(self, admin_client):
+        Tag.objects.create(name="holiday-2025", is_archived=True)
+
+        response = admin_client.get(reverse("admin:core_tag_changelist"), {"is_archived__exact": "1"})
+
+        assert response.status_code == 200
+        assert "holiday-2025" in response.content.decode()
 
     def test_wallet_change(self, admin_client):
         wallet = Wallet.objects.create(name="Bank")

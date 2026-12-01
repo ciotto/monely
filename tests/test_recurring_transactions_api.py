@@ -232,6 +232,24 @@ class TestRecurringTransactionListView:
         assert response.status_code == 400
         assert response.json() == {"wallet": ["This wallet is archived."]}
 
+    def test_create_with_archived_tag(self, user_client, wallet):
+        archived = Tag.objects.create(name="holiday-2025", is_archived=True)
+
+        response = user_client.post(
+            self.url,
+            {
+                "wallet": wallet.pk,
+                "amount": "-1",
+                "description": "x",
+                "start_date": "2026-11-01",
+                "tags": [archived.pk],
+            },
+            format="json",
+        )
+
+        assert response.status_code == 400
+        assert response.json() == {"tags": ["The tag holiday-2025 is archived."]}
+
     def test_anonymous(self, api_client):
         response = api_client.get(self.url)
 

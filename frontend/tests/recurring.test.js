@@ -391,6 +391,43 @@ describe("recurring transactions", () => {
       expect(wrapper.find("a[href='/wallets/new']").exists()).toBe(true);
     });
 
+    describe("archived tags", () => {
+      const tags = [
+        { id: 6, name: "car", color: "#2563eb" },
+        { ...TAGS[0], is_archived: true },
+      ];
+      const tagNames = (wrapper) =>
+        wrapper.findAll("input[name=tags]").map((input) => input.element.closest("label").textContent.trim());
+
+      it("are not offered to new recurring transactions", async () => {
+        mockFetch({ ...LOOKUPS, "GET /api/tags/": [200, tags] });
+        const { wrapper } = await mountAt("/recurring/new");
+        expect(tagNames(wrapper)).toEqual(["car"]);
+      });
+
+      it("stay on the recurring transactions that already have them", async () => {
+        mockFetch({ ...LOOKUPS, "GET /api/tags/": [200, tags], "GET /api/recurring-transactions/7/": [200, RENT] });
+        const { wrapper } = await mountAt("/recurring/7");
+        expect(tagNames(wrapper)).toEqual(["car", "house"]);
+        expect(wrapper.findAll("input[name=tags]").map((input) => input.element.checked)).toEqual([false, true]);
+      });
+
+      it("are dropped from the occurrences to register", async () => {
+        const fetch = mockFetch({
+          ...LOOKUPS,
+          "GET /api/tags/": [200, tags],
+          "GET /api/recurring-transactions/due/": [200, []],
+          "GET /api/recurring-transactions/7/": [200, RENT],
+          "POST /api/transactions/": [201, {}],
+          "GET /api/transactions/": [200, page([])],
+        });
+        const { wrapper } = await mountAt("/transactions/new?recurring=7");
+        expect(tagNames(wrapper)).toEqual(["car"]);
+        await submit(wrapper);
+        expect(lastBody(fetch, "/api/transactions/", "POST").tags).toEqual([]);
+      });
+    });
+
     it("explains when there are no tags", async () => {
       mockFetch({ ...LOOKUPS, "GET /api/tags/": [200, []] });
       const { wrapper } = await mountAt("/recurring/new");

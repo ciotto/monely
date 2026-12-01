@@ -253,4 +253,7 @@ class TransactionImporter:
             if cache[key] is None:
                 cache[key] = model.objects.create(name=name)
                 self.created[kind] += 1
+        # Archived tags keep their transactions, but are not given to new ones
+        if getattr(cache[key], "is_archived", False):
+            raise serializers.ValidationError({kind: [_("The tag %(name)s is archived.") % {"name": cache[key].name}]})
         return cache[key]

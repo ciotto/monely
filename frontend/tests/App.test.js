@@ -1069,6 +1069,73 @@ describe("App", () => {
       expect(names(wrapper)).toEqual(["Groceries", "Rent"]);
     });
 
+    describe("archive", () => {
+      const TAGS = [
+        { id: 1, name: "car", color: "#d97706", is_archived: false },
+        { id: 2, name: "holiday-2025", color: "#2563eb", is_archived: true },
+        { id: 3, name: "home", color: "#16a34a", is_archived: false },
+      ];
+
+      async function mountTags(responses = {}) {
+        const fetch = mockFetch({
+          "GET /api/auth/me/": [200, USER],
+          "GET /api/tags/": [200, structuredClone(TAGS)],
+          ...responses,
+        });
+        return { fetch, ...(await mountAt("/tags")) };
+      }
+
+      const archiveButton = (wrapper, name) =>
+        wrapper
+          .findAll("li")
+          .find((item) => item.find("[data-name]").text() === name)
+          .find("button[name=archive]");
+
+      it("shows the archived tags last, marked as such", async () => {
+        const { wrapper } = await mountTags();
+        expect(names(wrapper)).toEqual(["car", "holiday-2025", "home"]);
+        const archived = wrapper.findAll("li")[1];
+        expect(archived.find("[data-archived]").text()).toBe("Archived");
+        expect(archived.find("[data-name]").classes()).toContain("text-slate-400");
+        expect(archiveButton(wrapper, "holiday-2025").text()).toBe("Restore");
+        expect(archiveButton(wrapper, "car").text()).toBe("Archive");
+        expect(wrapper.findAll("[data-archived]")).toHaveLength(1);
+      });
+
+      it("archives a tag", async () => {
+        const { wrapper, fetch } = await mountTags({ "PATCH /api/tags/1/": [200, { ...TAGS[0], is_archived: true }] });
+        await archiveButton(wrapper, "car").trigger("click");
+        await flushPromises();
+        const [url, { method, body }] = fetch.mock.lastCall;
+        expect([url, method]).toEqual(["/api/tags/1/", "PATCH"]);
+        expect(JSON.parse(body)).toEqual({ is_archived: true });
+        expect(names(wrapper)).toEqual(["home", "car", "holiday-2025"]);
+        expect(archiveButton(wrapper, "car").text()).toBe("Restore");
+      });
+
+      it("restores a tag", async () => {
+        const { wrapper, fetch } = await mountTags({ "PATCH /api/tags/2/": [200, { ...TAGS[1], is_archived: false }] });
+        await archiveButton(wrapper, "holiday-2025").trigger("click");
+        await flushPromises();
+        expect(JSON.parse(fetch.mock.lastCall[1].body)).toEqual({ is_archived: false });
+        expect(names(wrapper)).toEqual(["car", "holiday-2025", "home"]);
+        expect(wrapper.find("[data-archived]").exists()).toBe(false);
+      });
+
+      it("shows an error when archiving fails", async () => {
+        const { wrapper } = await mountTags({ "PATCH /api/tags/1/": [500, {}] });
+        await archiveButton(wrapper, "car").trigger("click");
+        await flushPromises();
+        expect(wrapper.find("[role=alert]").text()).toBe("Unable to update the tag: try again later.");
+        expect(names(wrapper)).toEqual(["car", "holiday-2025", "home"]);
+      });
+
+      it("is not offered for the categories", async () => {
+        const { wrapper } = await mountCategories();
+        expect(wrapper.find("button[name=archive]").exists()).toBe(false);
+      });
+    });
+
     describe("deletion", () => {
       afterEach(() => vi.restoreAllMocks());
 

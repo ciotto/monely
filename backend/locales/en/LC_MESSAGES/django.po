@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 13:40+0000\n"
+"POT-Creation-Date: 2026-12-02 14:40+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -88,7 +88,7 @@ msgstr ""
 msgid "owners"
 msgstr ""
 
-#: core/models.py:75
+#: core/models.py:75 core/models.py:276
 msgid "archived"
 msgstr ""
 
@@ -97,12 +97,12 @@ msgid "joint wallet"
 msgstr ""
 
 #: core/models.py:78 core/models.py:165 core/models.py:226 core/models.py:258
-#: core/models.py:285 core/models.py:346 core/models.py:410
+#: core/models.py:292 core/models.py:353 core/models.py:417
 msgid "created at"
 msgstr ""
 
-#: core/models.py:81 core/models.py:120 core/models.py:157 core/models.py:304
-#: core/models.py:379
+#: core/models.py:81 core/models.py:120 core/models.py:157 core/models.py:311
+#: core/models.py:386
 msgid "wallet"
 msgstr ""
 
@@ -174,16 +174,16 @@ msgstr ""
 msgid "import formats"
 msgstr ""
 
-#: core/models.py:159 core/models.py:305
+#: core/models.py:159 core/models.py:312
 msgid "date"
 msgstr ""
 
-#: core/models.py:160 core/models.py:224 core/models.py:254 core/models.py:306
-#: core/models.py:381
+#: core/models.py:160 core/models.py:224 core/models.py:254 core/models.py:313
+#: core/models.py:388
 msgid "amount"
 msgstr ""
 
-#: core/models.py:162 core/models.py:307 core/models.py:382
+#: core/models.py:162 core/models.py:314 core/models.py:389
 msgid "description"
 msgstr ""
 
@@ -215,7 +215,7 @@ msgstr ""
 msgid "Enter the name of an icon, e.g. shopping-cart."
 msgstr ""
 
-#: core/models.py:208 core/models.py:215 core/models.py:314 core/models.py:389
+#: core/models.py:208 core/models.py:215 core/models.py:321 core/models.py:396
 msgid "category"
 msgstr ""
 
@@ -243,75 +243,75 @@ msgstr ""
 msgid "family contributions"
 msgstr ""
 
-#: core/models.py:273
+#: core/models.py:279
 msgid "tag"
 msgstr ""
 
-#: core/models.py:274 core/models.py:316 core/models.py:391
+#: core/models.py:280 core/models.py:323 core/models.py:398
 msgid "tags"
 msgstr ""
 
-#: core/models.py:288 core/models.py:335
+#: core/models.py:295 core/models.py:342
 msgid "transfer"
 msgstr ""
 
-#: core/models.py:289
+#: core/models.py:296
 msgid "transfers"
 msgstr ""
 
-#: core/models.py:317 core/models.py:392
+#: core/models.py:324 core/models.py:399
 msgid "notes"
 msgstr ""
 
-#: core/models.py:326 core/models.py:400
+#: core/models.py:333 core/models.py:407
 msgid "for"
 msgstr ""
 
-#: core/models.py:344 core/models.py:413
+#: core/models.py:351 core/models.py:420
 msgid "recurring transaction"
 msgstr ""
 
-#: core/models.py:349
+#: core/models.py:356
 msgid "transaction"
 msgstr ""
 
-#: core/models.py:350
+#: core/models.py:357
 msgid "transactions"
 msgstr ""
 
-#: core/models.py:373
+#: core/models.py:380
 msgid "weekly"
 msgstr ""
 
-#: core/models.py:374
+#: core/models.py:381
 msgid "monthly"
 msgstr ""
 
-#: core/models.py:375
+#: core/models.py:382
 msgid "yearly"
 msgstr ""
 
-#: core/models.py:402
+#: core/models.py:409
 msgid "frequency"
 msgstr ""
 
-#: core/models.py:404
+#: core/models.py:411
 msgid "interval"
 msgstr ""
 
-#: core/models.py:406
+#: core/models.py:413
 msgid "start date"
 msgstr ""
 
-#: core/models.py:407
+#: core/models.py:414
 msgid "end date"
 msgstr ""
 
-#: core/models.py:409
+#: core/models.py:416
 msgid "next date"
 msgstr ""
 
-#: core/models.py:414
+#: core/models.py:421
 msgid "recurring transactions"
 msgstr ""
 
@@ -335,40 +335,45 @@ msgstr ""
 msgid "This name is already in use."
 msgstr ""
 
-#: core/serializers.py:186
+#: core/serializers.py:187
 msgid "This category already has a budget in this currency."
 msgstr ""
 
-#: core/serializers.py:206
+#: core/serializers.py:207
 msgid "This currency already has a family contribution."
 msgstr ""
 
-#: core/serializers.py:231 core/serializers.py:371 core/transactions_csv.py:240
+#: core/serializers.py:232 core/serializers.py:382 core/transactions_csv.py:240
 #: core/views.py:175
 msgid "This wallet is archived."
 msgstr ""
 
-#: core/serializers.py:236 core/transactions_csv.py:100
+#: core/serializers.py:241 core/transactions_csv.py:259
+#, python-format
+msgid "The tag %(name)s is archived."
+msgstr ""
+
+#: core/serializers.py:247 core/transactions_csv.py:100
 msgid "The amount cannot be zero."
 msgstr ""
 
-#: core/serializers.py:313 core/serializers.py:437
+#: core/serializers.py:324 core/serializers.py:448
 msgid "The end date cannot precede the start date."
 msgstr ""
 
-#: core/serializers.py:373
+#: core/serializers.py:384
 msgid "Choose a wallet different from the source one."
 msgstr ""
 
-#: core/serializers.py:375
+#: core/serializers.py:386
 msgid "The wallets must use the same currency."
 msgstr ""
 
-#: core/serializers.py:516
+#: core/serializers.py:527
 msgid "You cannot change this on your own account."
 msgstr ""
 
-#: core/serializers.py:568
+#: core/serializers.py:579
 msgid "Invalid email or password."
 msgstr ""
 

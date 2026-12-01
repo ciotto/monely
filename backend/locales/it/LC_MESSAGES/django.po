@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Monely\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 13:40+0000\n"
+"POT-Creation-Date: 2026-12-02 14:40+0000\n"
 "PO-Revision-Date: 2026-11-13 09:30+0000\n"
 "Last-Translator: Ciotto\n"
 "Language-Team: Italian\n"
@@ -38,7 +38,9 @@ msgstr "Riga %(number)d: l'importo non è valido."
 
 #: core/bank_statements.py:112
 msgid "The file contains no movements: check the import format of the wallet."
-msgstr "Il file non contiene movimenti: controlla il formato di importazione del portafoglio."
+msgstr ""
+"Il file non contiene movimenti: controlla il formato di importazione del "
+"portafoglio."
 
 #: core/bank_statements.py:126
 #, python-format
@@ -85,7 +87,7 @@ msgstr "Inserisci un codice valuta ISO 4217 di tre lettere, es. EUR."
 msgid "owners"
 msgstr "proprietari"
 
-#: core/models.py:75
+#: core/models.py:75 core/models.py:276
 msgid "archived"
 msgstr "archiviato"
 
@@ -94,12 +96,12 @@ msgid "joint wallet"
 msgstr "portafoglio comune"
 
 #: core/models.py:78 core/models.py:165 core/models.py:226 core/models.py:258
-#: core/models.py:285 core/models.py:346 core/models.py:410
+#: core/models.py:292 core/models.py:353 core/models.py:417
 msgid "created at"
 msgstr "creato il"
 
-#: core/models.py:81 core/models.py:120 core/models.py:157 core/models.py:304
-#: core/models.py:379
+#: core/models.py:81 core/models.py:120 core/models.py:157 core/models.py:311
+#: core/models.py:386
 msgid "wallet"
 msgstr "portafoglio"
 
@@ -171,16 +173,16 @@ msgstr "formato di importazione"
 msgid "import formats"
 msgstr "formati di importazione"
 
-#: core/models.py:159 core/models.py:305
+#: core/models.py:159 core/models.py:312
 msgid "date"
 msgstr "data"
 
-#: core/models.py:160 core/models.py:224 core/models.py:254 core/models.py:306
-#: core/models.py:381
+#: core/models.py:160 core/models.py:224 core/models.py:254 core/models.py:313
+#: core/models.py:388
 msgid "amount"
 msgstr "importo"
 
-#: core/models.py:162 core/models.py:307 core/models.py:382
+#: core/models.py:162 core/models.py:314 core/models.py:389
 msgid "description"
 msgstr "descrizione"
 
@@ -212,7 +214,7 @@ msgstr "icona"
 msgid "Enter the name of an icon, e.g. shopping-cart."
 msgstr "Inserisci il nome di un'icona, es. shopping-cart."
 
-#: core/models.py:208 core/models.py:215 core/models.py:314 core/models.py:389
+#: core/models.py:208 core/models.py:215 core/models.py:321 core/models.py:396
 msgid "category"
 msgstr "categoria"
 
@@ -240,75 +242,75 @@ msgstr "contributo familiare"
 msgid "family contributions"
 msgstr "contributi familiari"
 
-#: core/models.py:273
+#: core/models.py:279
 msgid "tag"
 msgstr "tag"
 
-#: core/models.py:274 core/models.py:316 core/models.py:391
+#: core/models.py:280 core/models.py:323 core/models.py:398
 msgid "tags"
 msgstr "tag"
 
-#: core/models.py:288 core/models.py:335
+#: core/models.py:295 core/models.py:342
 msgid "transfer"
 msgstr "trasferimento"
 
-#: core/models.py:289
+#: core/models.py:296
 msgid "transfers"
 msgstr "trasferimenti"
 
-#: core/models.py:317 core/models.py:392
+#: core/models.py:324 core/models.py:399
 msgid "notes"
 msgstr "note"
 
-#: core/models.py:326 core/models.py:400
+#: core/models.py:333 core/models.py:407
 msgid "for"
 msgstr "per"
 
-#: core/models.py:344 core/models.py:413
+#: core/models.py:351 core/models.py:420
 msgid "recurring transaction"
 msgstr "movimento ricorrente"
 
-#: core/models.py:349
+#: core/models.py:356
 msgid "transaction"
 msgstr "movimento"
 
-#: core/models.py:350
+#: core/models.py:357
 msgid "transactions"
 msgstr "movimenti"
 
-#: core/models.py:373
+#: core/models.py:380
 msgid "weekly"
 msgstr "settimanale"
 
-#: core/models.py:374
+#: core/models.py:381
 msgid "monthly"
 msgstr "mensile"
 
-#: core/models.py:375
+#: core/models.py:382
 msgid "yearly"
 msgstr "annuale"
 
-#: core/models.py:402
+#: core/models.py:409
 msgid "frequency"
 msgstr "frequenza"
 
-#: core/models.py:404
+#: core/models.py:411
 msgid "interval"
 msgstr "intervallo"
 
-#: core/models.py:406
+#: core/models.py:413
 msgid "start date"
 msgstr "data di inizio"
 
-#: core/models.py:407
+#: core/models.py:414
 msgid "end date"
 msgstr "data di fine"
 
-#: core/models.py:409
+#: core/models.py:416
 msgid "next date"
 msgstr "prossima scadenza"
 
-#: core/models.py:414
+#: core/models.py:421
 msgid "recurring transactions"
 msgstr "movimenti ricorrenti"
 
@@ -335,40 +337,45 @@ msgstr "Un portafoglio personale ha un solo titolare."
 msgid "This name is already in use."
 msgstr "Questo nome è già utilizzato."
 
-#: core/serializers.py:186
+#: core/serializers.py:187
 msgid "This category already has a budget in this currency."
 msgstr "Questa categoria ha già un budget in questa valuta."
 
-#: core/serializers.py:206
+#: core/serializers.py:207
 msgid "This currency already has a family contribution."
 msgstr "Questa valuta ha già un contributo familiare."
 
-#: core/serializers.py:231 core/serializers.py:371 core/transactions_csv.py:240
+#: core/serializers.py:232 core/serializers.py:382 core/transactions_csv.py:240
 #: core/views.py:175
 msgid "This wallet is archived."
 msgstr "Questo portafoglio è archiviato."
 
-#: core/serializers.py:236 core/transactions_csv.py:100
+#: core/serializers.py:241 core/transactions_csv.py:259
+#, python-format
+msgid "The tag %(name)s is archived."
+msgstr "Il tag %(name)s è archiviato."
+
+#: core/serializers.py:247 core/transactions_csv.py:100
 msgid "The amount cannot be zero."
 msgstr "L'importo non può essere zero."
 
-#: core/serializers.py:313 core/serializers.py:437
+#: core/serializers.py:324 core/serializers.py:448
 msgid "The end date cannot precede the start date."
 msgstr "La data di fine non può precedere la data di inizio."
 
-#: core/serializers.py:373
+#: core/serializers.py:384
 msgid "Choose a wallet different from the source one."
 msgstr "Scegli un portafoglio diverso da quello di origine."
 
-#: core/serializers.py:375
+#: core/serializers.py:386
 msgid "The wallets must use the same currency."
 msgstr "I portafogli devono usare la stessa valuta."
 
-#: core/serializers.py:516
+#: core/serializers.py:527
 msgid "You cannot change this on your own account."
 msgstr "Non puoi modificare questo campo sul tuo account."
 
-#: core/serializers.py:568
+#: core/serializers.py:579
 msgid "Invalid email or password."
 msgstr "Email o password non valide."
 

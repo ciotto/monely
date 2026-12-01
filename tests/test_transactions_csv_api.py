@@ -266,6 +266,7 @@ class TestTransactionImportView:
         Wallet.objects.create(name="Twin")
         Wallet.objects.create(name="twin")
         Wallet.objects.create(name="Old", is_archived=True)
+        Tag.objects.create(name="Old-tag", is_archived=True)
 
         response = self.post(
             user_client,
@@ -275,7 +276,8 @@ class TestTransactionImportView:
             + "2026-11-02,Bank,USD,-1,Wrong currency,,,\r\n"
             + "2026-11-03,Twin,,-1,Ambiguous,,,\r\n"
             + "2026-11-04,Old,,-1,Archived,,,\r\n"
-            + f"2026-11-05,Bank,eur,-1,Long tag,,{'x' * 51},\r\n",
+            + f"2026-11-05,Bank,eur,-1,Long tag,,{'x' * 51},\r\n"
+            + "2026-11-06,Bank,,-1,Archived tag,,old-TAG,\r\n",
         )
 
         assert response.status_code == 400
@@ -289,13 +291,14 @@ class TestTransactionImportView:
                 "Row 6, wallet: This wallet is archived.",
                 "Row 7, currency: This value does not match the required pattern.",
                 "Row 7, tags: Ensure every tag has no more than 50 characters.",
+                "Row 8, tags: The tag Old-tag is archived.",
             ]
         }
         # Nothing from the valid rows is kept
         assert not Transaction.objects.exists()
         assert list(Wallet.objects.values_list("name", flat=True)) == ["Bank", "Twin", "twin", "Old"]
         assert not Category.objects.exists()
-        assert not Tag.objects.exists()
+        assert list(Tag.objects.values_list("name", flat=True)) == ["Old-tag"]
 
     @pytest.mark.parametrize(
         "content, error",

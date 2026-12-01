@@ -62,7 +62,8 @@ onMounted(async () => {
     wallets.value = walletList.filter((wallet) => !wallet.is_archived || wallet.id === recurring?.wallet);
     users.value = userList;
     categories.value = categoryList;
-    tags.value = tagList;
+    // Archived tags are not given to new recurring transactions, but stay on the ones that already have them
+    tags.value = tagList.filter((tag) => !tag.is_archived || recurring?.tags.includes(tag.id));
     if (recurring) {
       const amount = Number(recurring.amount);
       Object.assign(form, {
