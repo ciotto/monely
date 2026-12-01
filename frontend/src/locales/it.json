@@ -130,13 +130,11 @@
       },
       "category": "Categoria",
       "tag": "Tag",
+      "beneficiary": "Per",
       "dateFrom": "Dal",
       "dateTo": "Al",
       "all": "Tutti",
-      "noCategory": "Nessuna categoria",
-      "shared": "Spese comuni",
-      "sharedOnly": "Solo comuni",
-      "notShared": "Non comuni"
+      "noCategory": "Nessuna categoria"
     },
     "columns": {
       "date": "Data",
@@ -162,8 +160,7 @@
         "wallet": "Portafoglio",
         "category": "Categoria",
         "tags": "Tag",
-        "notes": "Note",
-        "is_shared": "Spesa comune"
+        "notes": "Note"
       },
       "kinds": {
         "expense": "Uscita",
@@ -182,10 +179,10 @@
         "invalid": "Controlla i campi qui sotto.",
         "generic": "Impossibile salvare il movimento: riprova più tardi."
       },
-      "sharedHint": "Pagata da un portafoglio personale per tutta la famiglia: conta come contributo ai portafogli comuni.",
       "fromMovement": "Questo movimento registra il movimento della banca del {date}."
     },
-    "shared": "Spesa comune",
+    "forFamily": "Per la famiglia",
+    "forMember": "Per {name}",
     "family": {
       "title": "Trasferimenti familiari",
       "intro": "Quanto ogni membro deve ancora trasferire ai portafogli comuni questo mese, perché tutti contribuiscano in egual misura.",
@@ -263,8 +260,7 @@
         "wallet": "Portafoglio",
         "category": "Categoria",
         "tags": "Tag",
-        "notes": "Note",
-        "is_shared": "Spesa comune"
+        "notes": "Note"
       },
       "units": {
         "weekly": "settimana | settimane",
@@ -281,8 +277,7 @@
         "load": "Impossibile caricare il movimento ricorrente.",
         "invalid": "Controlla i campi qui sotto.",
         "generic": "Impossibile salvare il movimento ricorrente: riprova più tardi."
-      },
-      "sharedHint": "Anche le transazioni che registrano le sue occorrenze sono spese comuni."
+      }
     }
   },
   "wallets": {
@@ -328,7 +323,7 @@
         "invalid": "Controlla i campi qui sotto.",
         "generic": "Impossibile salvare il portafoglio: riprova più tardi."
       },
-      "sharedHint": "Riceve i contributi della famiglia: i trasferimenti dai portafogli personali verso di esso contano come contributi.",
+      "sharedHint": "Appartiene alla famiglia e ne riceve i contributi: i trasferimenti dai portafogli personali verso di esso contano come contributi, quelli verso i portafogli personali come prelievi.",
       "import": {
         "title": "Estratti conto",
         "enabled": "Importa gli estratti conto della banca",
@@ -517,7 +512,7 @@
   },
   "family": {
     "title": "Bilancio familiare",
-    "intro": "Quanto ogni utente deve trasferire ai portafogli comuni perché tutti contribuiscano in egual misura: i trasferimenti dai portafogli personali a quelli comuni e le spese comuni pagate dai portafogli personali si sommano dal primo mese del contributo.",
+    "intro": "Quanto ogni utente deve trasferire ai portafogli comuni perché tutti contribuiscano in egual misura, dal primo mese del contributo. Il denaro di un portafoglio personale è del suo proprietario, quello di un portafoglio comune della famiglia: i trasferimenti tra portafogli di persone diverse e i movimenti per qualcun altro spostano il contributo da chi riceve a chi paga.",
     "loading": "Caricamento…",
     "empty": "Ancora nessun contributo familiare: imposta qui sotto quanto la famiglia trasferisce ogni mese ai portafogli comuni.",
     "month": "Mese",
@@ -527,7 +522,8 @@
     "columns": {
       "member": "Membro",
       "transfers": "Trasferimenti",
-      "sharedExpenses": "Spese comuni",
+      "paidForOthers": "Pagato per altri",
+      "paidByOthers": "Pagato da altri",
       "paid": "Versato",
       "suggested": "Da trasferire",
       "actions": "Azioni"
@@ -627,5 +623,11 @@
     "errors": {
       "update": "Impossibile aggiornare il movimento della banca: riprova più tardi."
     }
+  },
+  "beneficiary": {
+    "label": "Per",
+    "family": "La famiglia",
+    "hint": "Per chi è il movimento. Se non è per chi possiede il portafoglio (il proprietario di un portafoglio personale, la famiglia per uno comune), conta nel bilancio familiare: per esempio una spesa comune pagata da un portafoglio personale, o una spesa personale pagata da un portafoglio comune.",
+    "recurringHint": "Per chi è il movimento, come per i movimenti che registrano le sue occorrenze: se non è per chi possiede il portafoglio, conta nel bilancio familiare."
   }
 }

@@ -295,8 +295,8 @@ class TransactionFilterMixin:
         elif "category" in data:
             # The transactions of a transfer have no category either, but they are shown as transfers
             queryset = queryset.filter(category=None, transfer=None)
-        if data["shared"] is not None:
-            queryset = queryset.filter(is_shared=data["shared"])
+        if "beneficiary" in data:
+            queryset = queryset.filter(beneficiary=data["beneficiary"], transfer=None)
         if data.get("tag"):
             queryset = queryset.filter(tags__in=data["tag"]).distinct()
         if "date_from" in data:
@@ -322,7 +322,11 @@ class TransactionListView(TransactionFilterMixin, ListCreateAPIView):
 class TransactionExportView(TransactionFilterMixin, GenericAPIView):
     """Downloads the filtered transactions as CSV, oldest first, so an import keeps their order."""
 
-    queryset = Transaction.objects.select_related("wallet", "category").prefetch_related("tags").order_by("date", "id")
+    queryset = (
+        Transaction.objects.select_related("wallet", "category", "beneficiary")
+        .prefetch_related("tags", "wallet__owners")
+        .order_by("date", "id")
+    )
 
     def get(self, request):
         response = HttpResponse(content_type="text/csv; charset=utf-8")

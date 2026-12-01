@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, reactive, ref, useTemplateRef, watch } from "vue";
-import { ArrowLeftRight, Repeat, Users } from "@lucide/vue";
+import { ArrowLeftRight, Repeat, User, Users } from "@lucide/vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 
@@ -8,7 +8,7 @@ import { apiFetch } from "@/api/client";
 import BankMovements from "@/components/BankMovements.vue";
 import CategoryIcon from "@/components/CategoryIcon.vue";
 import DropdownMenu from "@/components/DropdownMenu.vue";
-import { memberName, pendingTransfers, transferQuery } from "@/family";
+import { memberName, movesContribution, pendingTransfers, transferQuery } from "@/family";
 import { formatAmount, formatDate, today } from "@/format";
 
 const { t, locale } = useI18n();
@@ -22,13 +22,15 @@ const loadingMore = ref(false);
 const walletList = ref([]);
 const categoryList = ref([]);
 const tagList = ref([]);
+const userList = ref([]);
 const wallets = computed(() => byId(walletList.value));
+const users = computed(() => byId(userList.value));
 const categories = computed(() => byId(categoryList.value));
 const tags = computed(() => byId(tagList.value));
 // Empty values do not filter; they start from the URL, so they survive a reload and the round trip to the forms
 const filters = reactive(
   Object.fromEntries(
-    ["wallet", "kind", "category", "tag", "shared", "date_from", "date_to"].map((name) => {
+    ["wallet", "kind", "category", "tag", "beneficiary", "date_from", "date_to"].map((name) => {
       const value = route.query[name];
       return [name, typeof value === "string" ? value : ""];
     }),
@@ -139,8 +141,9 @@ async function skip(item) {
 
 async function load() {
   try {
-    [walletList.value, categoryList.value, tagList.value, due.value] = await Promise.all([
+    [walletList.value, userList.value, categoryList.value, tagList.value, due.value] = await Promise.all([
       apiFetch("/wallets/"),
+      apiFetch("/wallets/owners/"),
       apiFetch("/categories/"),
       apiFetch("/tags/"),
       apiFetch("/recurring-transactions/due/"),
@@ -150,6 +153,12 @@ async function load() {
     return;
   }
   await loadTransactions();
+}
+
+// Who a transaction is for, when it moves a contribution in the family balance
+function beneficiaryLabel(transaction) {
+  const user = users.value[transaction.beneficiary];
+  return user ? t("transactions.forMember", { name: memberName(user) }) : t("transactions.forFamily");
 }
 
 async function importFile(event) {
@@ -401,15 +410,15 @@ onMounted(() => {
         </select>
       </label>
       <label>
-        <span class="block text-slate-500">{{ $t("transactions.filters.shared") }}</span>
+        <span class="block text-slate-500">{{ $t("transactions.filters.beneficiary") }}</span>
         <select
-          v-model="filters.shared"
-          name="shared"
+          v-model="filters.beneficiary"
+          name="beneficiary"
           class="mt-1 block w-full rounded border border-slate-300 px-2 py-1"
         >
           <option value="">{{ $t("transactions.filters.all") }}</option>
-          <option value="true">{{ $t("transactions.filters.sharedOnly") }}</option>
-          <option value="false">{{ $t("transactions.filters.notShared") }}</option>
+          <option value="family">{{ $t("beneficiary.family") }}</option>
+          <option v-for="user in userList" :key="user.id" :value="user.id">{{ memberName(user) }}</option>
         </select>
       </label>
       <label>
@@ -462,12 +471,17 @@ onMounted(() => {
                 <span class="flex items-center gap-2">
                   <span :title="transaction.notes">{{ transaction.description }}</span>
                   <span
-                    v-if="transaction.is_shared"
-                    data-shared
+                    v-if="movesContribution(transaction, wallets[transaction.wallet])"
+                    data-beneficiary
                     class="text-slate-400"
-                    :title="$t('transactions.shared')"
+                    :title="beneficiaryLabel(transaction)"
                   >
-                    <Users class="size-4 shrink-0" :aria-label="$t('transactions.shared')" />
+                    <User
+                      v-if="transaction.beneficiary"
+                      class="size-4 shrink-0"
+                      :aria-label="beneficiaryLabel(transaction)"
+                    />
+                    <Users v-else class="size-4 shrink-0" :aria-label="beneficiaryLabel(transaction)" />
                   </span>
                   <RouterLink
                     v-if="transaction.recurring_transaction"

@@ -23,7 +23,7 @@ const RENT = {
   category: 3,
   tags: [5],
   notes: "Landlord",
-  is_shared: false,
+  beneficiary: 1,
   frequency: "monthly",
   interval: 1,
   start_date: "2026-01-01",
@@ -60,6 +60,7 @@ const OLD = {
 const LOOKUPS = {
   "GET /api/auth/me/": [200, USER],
   "GET /api/wallets/": [200, WALLETS],
+  "GET /api/wallets/owners/": [200, [{ id: 1, email: "anna@example.com", first_name: "Anna", last_name: "" }]],
   "GET /api/categories/": [200, CATEGORIES],
   "GET /api/tags/": [200, TAGS],
 };
@@ -223,14 +224,17 @@ describe("recurring transactions", () => {
       await wrapper.find("input[name=tags]").setChecked(true);
       expect(wrapper.find("input[name=tags]").element.closest("label").classList).toContain("text-white");
       await wrapper.find("textarea[name=notes]").setValue("Landlord");
-      await wrapper.find("input[name=is_shared]").setChecked(true);
+      // For the owner of the wallet unless stated otherwise
+      expect(wrapper.find("select[name=beneficiary]").element.value).toBe("1");
+      expect(wrapper.find("form").text()).toContain("like the transactions that register its occurrences");
+      await wrapper.find("select[name=beneficiary]").setValue("");
       await submit(wrapper);
       expect(lastBody(fetch, "/api/recurring-transactions/", "POST")).toEqual({
         wallet: 1,
         description: "Rent",
         tags: [5],
         notes: "Landlord",
-        is_shared: true,
+        beneficiary: null,
         interval: 1,
         frequency: "monthly",
         start_date: "2026-11-14",
@@ -272,7 +276,7 @@ describe("recurring transactions", () => {
         description: "Pocket money",
         tags: [],
         notes: "",
-        is_shared: false,
+        beneficiary: 1,
         interval: 2,
         frequency: "weekly",
         start_date: "2026-11-20",
@@ -305,7 +309,7 @@ describe("recurring transactions", () => {
         description: "Old subscription",
         tags: [],
         notes: "Landlord",
-        is_shared: false,
+        beneficiary: 1,
         interval: 1,
         frequency: "yearly",
         start_date: "2026-01-01",
@@ -499,7 +503,7 @@ describe("recurring transactions", () => {
         description: "Rent",
         tags: [5],
         notes: "Landlord",
-        is_shared: false,
+        beneficiary: 1,
         amount: "-810",
         category: 3,
         recurring_transaction: 7,

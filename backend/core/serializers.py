@@ -211,9 +211,19 @@ class ContributionSerializer(serializers.ModelSerializer):
 
 
 class MovementSerializer(serializers.ModelSerializer):
-    """The fields shared by the transactions and the recurring transactions."""
+    """
+    The fields shared by the transactions and the recurring transactions.
+
+    Who they are for (`beneficiary`) is a user, or null for the family: when it is missing, a new one is for whom the
+    money of its wallet belongs to, the owner of a personal wallet or the family for a joint one.
+    """
 
     tags = serializers.PrimaryKeyRelatedField(many=True, required=False, queryset=Tag.objects.all())
+
+    def validate(self, attrs):
+        if self.instance is None and "beneficiary" not in attrs:
+            attrs["beneficiary"] = attrs["wallet"].default_beneficiary
+        return attrs
 
     def validate_wallet(self, value):
         # Archived wallets keep their transactions, but do not receive new ones
@@ -239,7 +249,7 @@ class TransactionSerializer(MovementSerializer):
             "category",
             "tags",
             "notes",
-            "is_shared",
+            "beneficiary",
             "transfer",
             "recurring_transaction",
             "created_at",
@@ -256,7 +266,7 @@ class TransactionSerializer(MovementSerializer):
     def validate(self, attrs):
         if self.instance is not None and self.instance.transfer_id is not None:
             raise serializers.ValidationError(TRANSFER_LEG_ERROR)
-        return attrs
+        return super().validate(attrs)
 
     def validate_recurring_transaction(self, value):
         if value is not None and value.is_ended:
@@ -284,7 +294,7 @@ class RecurringTransactionSerializer(MovementSerializer):
             "category",
             "tags",
             "notes",
-            "is_shared",
+            "beneficiary",
             "frequency",
             "interval",
             "start_date",
@@ -301,7 +311,7 @@ class RecurringTransactionSerializer(MovementSerializer):
         end_date = attrs.get("end_date", getattr(self.instance, "end_date", None))
         if end_date is not None and end_date < start_date:
             raise serializers.ValidationError({"end_date": _("The end date cannot precede the start date.")})
-        return attrs
+        return super().validate(attrs)
 
     def create(self, validated_data):
         validated_data["next_date"] = validated_data["start_date"]
@@ -401,6 +411,15 @@ class CategoryFilterField(serializers.PrimaryKeyRelatedField):
         return super().to_internal_value(data)
 
 
+class BeneficiaryFilterField(serializers.PrimaryKeyRelatedField):
+    """A user, or "family" for the transactions for the whole family."""
+
+    def to_internal_value(self, data):
+        if data == "family":
+            return None
+        return super().to_internal_value(data)
+
+
 class TransactionFilterSerializer(serializers.Serializer):
     """The query parameters that filter the transaction list; tags match when the transaction has any of them."""
 
@@ -410,7 +429,8 @@ class TransactionFilterSerializer(serializers.Serializer):
     tag = serializers.PrimaryKeyRelatedField(many=True, required=False, queryset=Tag.objects.all())
     date_from = serializers.DateField(required=False)
     date_to = serializers.DateField(required=False)
-    shared = serializers.BooleanField(required=False, default=None, allow_null=True)
+    # The transfers are never for anyone
+    beneficiary = BeneficiaryFilterField(required=False, queryset=User.objects.all())
 
     def validate(self, attrs):
         if "date_from" in attrs and "date_to" in attrs and attrs["date_from"] > attrs["date_to"]:

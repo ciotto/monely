@@ -85,6 +85,12 @@ class Wallet(models.Model):
     def __str__(self):
         return self.name
 
+    @property
+    def default_beneficiary(self):
+        """Who its transactions are for unless stated otherwise: the owner of a personal wallet, or the family."""
+        owners = self.owners.all()
+        return owners[0] if not self.is_shared and len(owners) == 1 else None
+
 
 class ImportFormat(models.Model):
     """
@@ -309,8 +315,16 @@ class Transaction(models.Model):
     )
     tags = models.ManyToManyField(Tag, blank=True, related_name="transactions", verbose_name=_("tags"))
     notes = models.TextField(_("notes"), blank=True)
-    # A shared expense paid from a personal wallet counts as a contribution to the joint wallets (never on transfers)
-    is_shared = models.BooleanField(_("shared expense"), default=False)
+    # Who the transaction is for, or null for the whole family (see the family balance); never set on transfers
+    # When it is not who the money belongs to (the owner of the wallet, or the family), it moves a contribution
+    beneficiary = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="transactions",
+        verbose_name=_("for"),
+    )
     # Set on the two transactions of a transfer, which are edited and deleted together
     transfer = models.ForeignKey(
         Transfer,
@@ -377,7 +391,14 @@ class RecurringTransaction(models.Model):
     tags = models.ManyToManyField(Tag, blank=True, related_name="recurring_transactions", verbose_name=_("tags"))
     notes = models.TextField(_("notes"), blank=True)
     # Copied to the transactions that register its occurrences
-    is_shared = models.BooleanField(_("shared expense"), default=False)
+    beneficiary = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="recurring_transactions",
+        verbose_name=_("for"),
+    )
     frequency = models.CharField(_("frequency"), max_length=10, choices=Frequency, default=Frequency.MONTHLY)
     # Repeats every `interval` weeks, months or years, e.g. 3 months for a quarterly bill
     interval = models.PositiveSmallIntegerField(_("interval"), default=1, validators=[MinValueValidator(1)])

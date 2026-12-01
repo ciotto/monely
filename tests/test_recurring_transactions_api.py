@@ -145,7 +145,7 @@ class TestRecurringTransactionListView:
             "category": category.pk,
             "tags": [tag.pk],
             "notes": "Net",
-            "is_shared": False,
+            "beneficiary": None,
             "frequency": "monthly",
             "interval": 1,
             "start_date": "2026-01-27",
@@ -155,7 +155,7 @@ class TestRecurringTransactionListView:
             "created_at": recurring.created_at.isoformat().replace("+00:00", "Z"),
         }
 
-    def test_create(self, user_client, wallet):
+    def test_create(self, user_client, user, wallet):
         tag = Tag.objects.create(name="car")
 
         response = user_client.post(
@@ -167,14 +167,14 @@ class TestRecurringTransactionListView:
                 "tags": [tag.pk],
                 "frequency": "yearly",
                 "start_date": "2027-03-15",
-                "is_shared": True,
+                "beneficiary": user.pk,
             },
             format="json",
         )
 
         assert response.status_code == 201
         recurring = RecurringTransaction.objects.get()
-        assert recurring.is_shared
+        assert recurring.beneficiary == user
         assert response.json()["id"] == recurring.pk
         assert response.json()["next_date"] == "2027-03-15"
         assert (recurring.amount, recurring.interval, recurring.end_date) == (Decimal("-120.50"), 1, None)

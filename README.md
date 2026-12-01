@@ -45,12 +45,15 @@ shows where the money goes. It is designed to be used by a single household, wit
 - **Tag**: free-form labels that can be attached to many transactions (e.g. `holiday-2026`, `car`), orthogonal to
   categories.
 - **Transaction**: a single money movement on a wallet, with a date, a signed amount, a description, an optional
-  category, any number of tags and a flag for the **shared expenses**, paid for the whole family.
+  category, any number of tags and who it is **for**: a user or the whole family. Unless stated otherwise it is for whom
+  the money of the wallet belongs to (the owner of a personal wallet, the family for a joint one); otherwise it counts
+  in the family balance (e.g. a shared expense paid from a personal wallet, a personal expense paid from a joint one).
+  The transactions of a transfer are for no one.
 - **Transfer**: moves money between two wallets with the same currency, as a pair of transactions (outgoing and
   incoming) that share date, amount, description and notes and are edited and deleted together.
 - **Recurring transaction**: a transaction that repeats every N weeks, months or years from a first due date, until an
   optional end date, with the same fields as a transaction (wallet, signed amount, description, category, tags, notes,
-  shared expense).
+  who it is for).
   It is not a real transaction: it only keeps the next due date, which moves on when an occurrence is registered or
   skipped. The transactions that register its occurrences keep a link to it, which is cleared if it is deleted.
 
@@ -75,8 +78,9 @@ shows where the money goes. It is designed to be used by a single household, wit
   occurrences are suggested above the transaction list, to register them with the form already filled in (date, amount
   and the rest can still be changed) or to skip them. A monthly one on the 31st falls on the last day of shorter months.
 - **CSV export/import**: export the filtered transactions to CSV (`date,wallet,currency,amount,description,category,
-  tags,notes,transfer,shared`, tags separated by `|`, `shared` is `1` for the shared expenses and optional on import)
-  and import them back; wallets, categories and tags are matched by name
+  tags,notes,transfer,shared,beneficiary`, tags separated by `|`; `shared` is `1` for a transaction for the family and
+  `beneficiary` the email of the user it is for, both empty when it is for whom the wallet belongs to and optional on
+  import) and import them back; wallets, categories and tags are matched by name
   (case-insensitive) and created when missing, the two rows of a transfer share the value of the `transfer` column,
   and a file with any invalid row is rejected as a whole.
 - **Bank statements import**: each wallet can have its import format; from the wallet list, upload a statement (CSV or
@@ -100,9 +104,14 @@ shows where the money goes. It is designed to be used by a single household, wit
   count them twice.
 - **Family balance** (in the settings, together with the family contributions): every family member (all the active
   users) contributes in equal measure. For each family contribution and the selected month, each member is due its amount divided
-  by the number of members, for every month from its first one. What they contributed, in the same currency, is the
-  sum of their transfers from their personal wallets to any joint wallet and of the shared expenses paid from their
-  personal wallets (net of the shared refunds), the ones they own. The totals are cumulative, so a settlement is never counted twice: whoever contributed more than
+  by the number of members, for every month from its first one. The money of a personal wallet belongs to its owner,
+  the one of a joint wallet to the family: whenever it moves from one to another, in the same currency, it moves a
+  contribution too, from who receives it to who pays it. So a member contributes with the transfers from their
+  personal wallets to the joint ones (the ones back are withdrawals) and with the transactions paid from their personal
+  wallets for the family or another member (net of the refunds), while the transactions paid for them from a joint
+  wallet or by another member, and the transfers to them from another member, count against them: two members can
+  also settle directly between themselves. A transaction split between the family and a member is entered as two
+  transactions. The totals are cumulative, so a settlement is never counted twice: whoever contributed more than
   due raises the level for the others, and the suggested transfer brings everyone to the same level; the
   wallets are chosen in the transfer form, filled in when the member has a single personal wallet and the currency a
   single joint one. The transfers still due
@@ -138,7 +147,8 @@ Tags were initially in this list and have been moved into the data model.
 - [x] **M7 – v0.3**: recurring transactions.
 - [x] **M8 – v0.4**: budgeting by category.
 - [x] **M9 – v0.5**: family balance: identify shared expenses and compute how much each family member has to transfer to
-  the joint account to cover them.
+  the joint account to cover them; also personal expenses from the joint wallets, expenses paid for another member,
+  withdrawals and settlements between members.
 - [x] **M10 – v0.6**: CSV/xlsx import from banks: raw import, duplicate handling and reconciliation, warnings for
   transactions that were not entered (manual entry drives the data, imports help find what is missing).
 

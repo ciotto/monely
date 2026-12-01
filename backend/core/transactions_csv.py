@@ -5,11 +5,26 @@ from django.db import transaction
 from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 
-from core.models import Category, Tag, Transaction, Transfer, Wallet
+from core.models import Category, Tag, Transaction, Transfer, User, Wallet
 
 # The columns are not translated, so a file can be imported whatever the language of who exported it
 # The two transactions of a transfer share a value of the `transfer` column, only meaningful within the file
-COLUMNS = ("date", "wallet", "currency", "amount", "description", "category", "tags", "notes", "transfer", "shared")
+# Who a transaction is for: `shared` is 1 for the family, `beneficiary` the email of a user; with neither of them, it is
+# for whom the money of its wallet belongs to (the owner of a personal wallet, or the family for a joint one), and the
+# export leaves them empty in that case
+COLUMNS = (
+    "date",
+    "wallet",
+    "currency",
+    "amount",
+    "description",
+    "category",
+    "tags",
+    "notes",
+    "transfer",
+    "shared",
+    "beneficiary",
+)
 REQUIRED_COLUMNS = ("date", "wallet", "amount", "description")
 # Joins the names of the tags in a single cell
 TAG_SEPARATOR = "|"
@@ -31,9 +46,18 @@ def write_transactions(transactions, file):
                 TAG_SEPARATOR.join(tag.name for tag in item.tags.all()),
                 item.notes,
                 item.transfer_id or "",
-                "1" if item.is_shared else "",
+                *beneficiary_columns(item),
             )
         )
+
+
+def beneficiary_columns(item):
+    """The `shared` and `beneficiary` columns, empty when the transaction is for who the wallet belongs to."""
+    if item.transfer_id is not None or item.beneficiary == item.wallet.default_beneficiary:
+        return "", ""
+    if item.beneficiary is None:
+        return "1", ""
+    return "", item.beneficiary.email
 
 
 class TransactionRowSerializer(serializers.Serializer):
@@ -50,14 +74,25 @@ class TransactionRowSerializer(serializers.Serializer):
     tags = serializers.CharField(required=False, allow_blank=True)
     notes = serializers.CharField(required=False, allow_blank=True, trim_whitespace=False)
     transfer = serializers.CharField(max_length=50, required=False, allow_blank=True)
-    # A shared expense: 1, or empty; files exported before it existed have no such column
+    # For the family: 1, or empty; files exported before it existed have no such column
     shared = serializers.BooleanField(required=False, default=False)
+    # For a user, by email; files exported before it existed have no such column
+    beneficiary = serializers.SlugRelatedField(
+        slug_field="email__iexact",
+        queryset=User.objects.all(),
+        required=False,
+        error_messages={"does_not_exist": _("No user has this email.")},
+    )
 
     def validate(self, attrs):
         if attrs.get("transfer") and (attrs.get("category") or attrs.get("tags")):
             raise serializers.ValidationError({"transfer": [_("A transfer has no category and no tags.")]})
-        if attrs.get("transfer") and attrs["shared"]:
-            raise serializers.ValidationError({"shared": [_("A transfer cannot be a shared expense.")]})
+        if attrs.get("transfer") and (attrs["shared"] or "beneficiary" in attrs):
+            raise serializers.ValidationError({"transfer": [_("A transfer is not for anyone.")]})
+        if attrs["shared"] and "beneficiary" in attrs:
+            raise serializers.ValidationError(
+                {"beneficiary": [_("A transaction for the family is not for a user as well.")]}
+            )
         return attrs
 
     def validate_amount(self, value):
@@ -145,12 +180,18 @@ class TransactionImporter:
             description=data["description"],
             category=category,
             notes=data.get("notes", ""),
-            is_shared=data["shared"],
+            beneficiary=self.get_beneficiary(data, wallet),
         )
         item.tags.set([self.get_label(Tag, "tags", name) for name in data.get("tags", [])])
         self.created["transactions"] += 1
         if data.get("transfer"):
             self.transfers.setdefault(data["transfer"], []).append((number, item))
+
+    @staticmethod
+    def get_beneficiary(data, wallet):
+        if data.get("transfer") or data["shared"]:
+            return None
+        return data.get("beneficiary", wallet.default_beneficiary)
 
     def create_transfers(self):
         errors = []

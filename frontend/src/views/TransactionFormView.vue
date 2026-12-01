@@ -4,6 +4,8 @@ import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 
 import { apiFetch } from "@/api/client";
+import BeneficiarySelect from "@/components/BeneficiarySelect.vue";
+import { defaultBeneficiary } from "@/family";
 import { formatDate, today } from "@/format";
 
 const { locale } = useI18n();
@@ -31,9 +33,18 @@ const form = reactive({
   category: "",
   tags: [],
   notes: "",
-  is_shared: false,
+  beneficiary: null,
 });
 const wallets = ref([]);
+const users = ref([]);
+// Choosing a wallet makes the transaction for whom its money belongs to, which can then be changed
+const chosenWallet = computed({
+  get: () => form.wallet,
+  set(value) {
+    form.wallet = value;
+    form.beneficiary = defaultBeneficiary(wallets.value.find((item) => item.id === value));
+  },
+});
 const categories = ref([]);
 const tags = ref([]);
 const loaded = ref(false);
@@ -45,8 +56,9 @@ const title = computed(() => (transactionId === null ? "transactions.form.titleN
 
 onMounted(async () => {
   try {
-    const [walletList, categoryList, tagList, transaction, recurring, movement] = await Promise.all([
+    const [walletList, userList, categoryList, tagList, transaction, recurring, movement] = await Promise.all([
       apiFetch("/wallets/"),
+      apiFetch("/wallets/owners/"),
       apiFetch("/categories/"),
       apiFetch("/tags/"),
       transactionId === null ? null : apiFetch(`/transactions/${transactionId}/`),
@@ -55,6 +67,7 @@ onMounted(async () => {
     ]);
     // Archived wallets do not receive new transactions, but keep the ones they already have
     wallets.value = walletList.filter((wallet) => !wallet.is_archived || wallet.id === transaction?.wallet);
+    users.value = userList;
     categories.value = categoryList;
     tags.value = tagList;
     // The occurrence of a recurring transaction is due on its next date
@@ -62,7 +75,13 @@ onMounted(async () => {
     const source =
       transaction ??
       (recurring && { ...recurring, date: recurring.next_date }) ??
-      (movement && { ...movement, category: null, tags: [], notes: "", is_shared: false });
+      (movement && {
+        ...movement,
+        category: null,
+        tags: [],
+        notes: "",
+        beneficiary: defaultBeneficiary(walletList.find((item) => item.id === movement.wallet)),
+      });
     recurringDate.value = recurring?.next_date ?? null;
     movementDate.value = movement?.date ?? null;
     if (source) {
@@ -76,10 +95,10 @@ onMounted(async () => {
         category: source.category ?? "",
         tags: source.tags,
         notes: source.notes,
-        is_shared: source.is_shared,
+        beneficiary: source.beneficiary,
       });
     } else if (wallets.value.length === 1) {
-      form.wallet = wallets.value[0].id;
+      chosenWallet.value = wallets.value[0].id;
     }
     loaded.value = true;
   } catch {
@@ -214,7 +233,7 @@ async function submit() {
       <label class="block">
         <span class="text-sm font-medium">{{ $t("transactions.form.fields.wallet") }}</span>
         <select
-          v-model="form.wallet"
+          v-model="chosenWallet"
           name="wallet"
           required
           class="mt-1 block w-full rounded border border-slate-300 bg-white px-3 py-2 focus:border-brand focus:outline-none"
@@ -228,6 +247,12 @@ async function submit() {
           {{ message }}
         </span>
       </label>
+      <BeneficiarySelect
+        v-model="form.beneficiary"
+        :users="users"
+        hint="beneficiary.hint"
+        :errors="fieldErrors.beneficiary"
+      />
       <label class="block">
         <span class="text-sm font-medium">{{ $t("transactions.form.fields.category") }}</span>
         <select
@@ -272,13 +297,6 @@ async function submit() {
         <span v-for="message in fieldErrors.notes" :key="message" class="mt-1 block text-sm text-expense">
           {{ message }}
         </span>
-      </label>
-      <label class="block">
-        <span class="flex items-center gap-2">
-          <input v-model="form.is_shared" type="checkbox" name="is_shared" class="accent-brand" />
-          <span class="text-sm font-medium">{{ $t("transactions.form.fields.is_shared") }}</span>
-        </span>
-        <span class="mt-1 block text-sm text-slate-500">{{ $t("transactions.form.sharedHint") }}</span>
       </label>
       <div class="flex gap-2">
         <button

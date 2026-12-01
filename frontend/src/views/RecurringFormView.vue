@@ -4,6 +4,8 @@ import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 
 import { apiFetch } from "@/api/client";
+import BeneficiarySelect from "@/components/BeneficiarySelect.vue";
+import { defaultBeneficiary } from "@/family";
 import { formatDate, today } from "@/format";
 
 const { locale } = useI18n();
@@ -20,13 +22,22 @@ const form = reactive({
   category: "",
   tags: [],
   notes: "",
-  is_shared: false,
+  beneficiary: null,
   interval: 1,
   frequency: "monthly",
   start_date: today(),
   end_date: "",
 });
 const wallets = ref([]);
+const users = ref([]);
+// Like in the transaction form, choosing a wallet makes it for whom its money belongs to
+const chosenWallet = computed({
+  get: () => form.wallet,
+  set(value) {
+    form.wallet = value;
+    form.beneficiary = defaultBeneficiary(wallets.value.find((item) => item.id === value));
+  },
+});
 const categories = ref([]);
 const tags = ref([]);
 // The next occurrence to register, and whether there are no more, of the recurring transaction being edited
@@ -40,14 +51,16 @@ const title = computed(() => (recurringId === null ? "recurring.form.titleNew" :
 
 onMounted(async () => {
   try {
-    const [walletList, categoryList, tagList, recurring] = await Promise.all([
+    const [walletList, userList, categoryList, tagList, recurring] = await Promise.all([
       apiFetch("/wallets/"),
+      apiFetch("/wallets/owners/"),
       apiFetch("/categories/"),
       apiFetch("/tags/"),
       recurringId === null ? null : apiFetch(`/recurring-transactions/${recurringId}/`),
     ]);
     // Archived wallets do not receive new transactions, but keep the recurring ones they already have
     wallets.value = walletList.filter((wallet) => !wallet.is_archived || wallet.id === recurring?.wallet);
+    users.value = userList;
     categories.value = categoryList;
     tags.value = tagList;
     if (recurring) {
@@ -60,7 +73,7 @@ onMounted(async () => {
         category: recurring.category ?? "",
         tags: recurring.tags,
         notes: recurring.notes,
-        is_shared: recurring.is_shared,
+        beneficiary: recurring.beneficiary,
         interval: recurring.interval,
         frequency: recurring.frequency,
         start_date: recurring.start_date,
@@ -68,7 +81,7 @@ onMounted(async () => {
       });
       next.value = { date: recurring.next_date, ended: recurring.is_ended };
     } else if (wallets.value.length === 1) {
-      form.wallet = wallets.value[0].id;
+      chosenWallet.value = wallets.value[0].id;
     }
     loaded.value = true;
   } catch {
@@ -244,7 +257,7 @@ async function submit() {
       <label class="block">
         <span class="text-sm font-medium">{{ $t("recurring.form.fields.wallet") }}</span>
         <select
-          v-model="form.wallet"
+          v-model="chosenWallet"
           name="wallet"
           required
           class="mt-1 block w-full rounded border border-slate-300 bg-white px-3 py-2 focus:border-brand focus:outline-none"
@@ -258,6 +271,12 @@ async function submit() {
           {{ message }}
         </span>
       </label>
+      <BeneficiarySelect
+        v-model="form.beneficiary"
+        :users="users"
+        hint="beneficiary.recurringHint"
+        :errors="fieldErrors.beneficiary"
+      />
       <label class="block">
         <span class="text-sm font-medium">{{ $t("recurring.form.fields.category") }}</span>
         <select
@@ -302,13 +321,6 @@ async function submit() {
         <span v-for="message in fieldErrors.notes" :key="message" class="mt-1 block text-sm text-expense">
           {{ message }}
         </span>
-      </label>
-      <label class="block">
-        <span class="flex items-center gap-2">
-          <input v-model="form.is_shared" type="checkbox" name="is_shared" class="accent-brand" />
-          <span class="text-sm font-medium">{{ $t("recurring.form.fields.is_shared") }}</span>
-        </span>
-        <span class="mt-1 block text-sm text-slate-500">{{ $t("recurring.form.sharedHint") }}</span>
       </label>
       <div class="flex gap-2">
         <button

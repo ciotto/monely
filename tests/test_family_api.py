@@ -35,6 +35,8 @@ def create_contribution(amount="0", start_month=datetime.date(2026, 10, 1), curr
 
 
 def create_transaction(wallet, date, amount, **fields):
+    # Like the API, for whom the money of the wallet belongs to unless stated otherwise
+    fields.setdefault("beneficiary", None if fields.get("transfer") else wallet.default_beneficiary)
     return Transaction.objects.create(
         wallet=wallet, date=date, amount=Decimal(amount), description="Movement", **fields
     )
@@ -47,14 +49,15 @@ def create_transfer(from_wallet, to_wallet, date, amount):
     return transfer
 
 
-def member(user, transfers, shared_expenses, paid, suggested, wallets):
+def member(user, transfers, paid_for_others, paid_by_others, paid, suggested, wallets):
     return {
         "id": user.pk,
         "email": user.email,
         "first_name": user.first_name,
         "last_name": user.last_name,
         "transfers": transfers,
-        "shared_expenses": shared_expenses,
+        "paid_for_others": paid_for_others,
+        "paid_by_others": paid_by_others,
         "paid": paid,
         "suggested": suggested,
         "wallets": [wallet.pk for wallet in wallets],
@@ -80,25 +83,34 @@ class TestFamilyBalanceView:
         create_transfer(anna_bank, joint, datetime.date(2026, 10, 2), "1000.00")
         create_transfer(anna_bank, holiday, datetime.date(2026, 11, 3), "200.00")
         create_transfer(bruno_bank, joint, datetime.date(2026, 11, 2), "1500.00")
-        # Shared expenses net of the shared refunds; the others are ignored
-        create_transaction(anna_bank, datetime.date(2026, 11, 5), "-300.00", is_shared=True)
-        create_transaction(anna_bank, datetime.date(2026, 11, 6), "50.00", is_shared=True)
+        # Shared expenses net of the shared refunds; the personal ones are ignored
+        create_transaction(anna_bank, datetime.date(2026, 11, 5), "-300.00", beneficiary=None)
+        create_transaction(anna_bank, datetime.date(2026, 11, 6), "50.00", beneficiary=None)
         create_transaction(anna_bank, datetime.date(2026, 11, 7), "-100.00")
         # Outside the period
-        create_transaction(anna_bank, datetime.date(2026, 9, 30), "-80.00", is_shared=True)
-        create_transaction(anna_bank, datetime.date(2026, 12, 1), "-80.00", is_shared=True)
+        create_transaction(anna_bank, datetime.date(2026, 9, 30), "-80.00", beneficiary=None)
+        create_transaction(anna_bank, datetime.date(2026, 12, 1), "-80.00", beneficiary=None)
         create_transfer(anna_bank, joint, datetime.date(2026, 12, 1), "80.00")
-        # Not to a joint wallet, or not from a personal wallet of the same currency
+        # Personal expenses from a joint wallet, net of their refunds; the shared ones are ignored
+        create_transaction(joint, datetime.date(2026, 11, 8), "-120.00", beneficiary=bruno)
+        create_transaction(holiday, datetime.date(2026, 11, 8), "20.00", beneficiary=bruno)
+        create_transaction(joint, datetime.date(2026, 11, 8), "-80.00")
+        # An expense paid for another member
+        create_transaction(bruno_bank, datetime.date(2026, 11, 9), "-40.00", beneficiary=anna)
+        # Withdrawals from the joint wallets, and settlements between the members
+        create_transfer(joint, bruno_bank, datetime.date(2026, 11, 10), "200.00")
         create_transfer(bruno_bank, anna_bank, datetime.date(2026, 11, 8), "80.00")
+        # Within the family or the same member, or in another currency
         create_transfer(holiday, joint, datetime.date(2026, 11, 8), "80.00")
+        create_transfer(anna_bank, anna_cash, datetime.date(2026, 11, 8), "80.00")
         create_transaction(
-            create_wallet("Bruno card", [bruno], "USD"), datetime.date(2026, 11, 8), "-8", is_shared=True
+            create_wallet("Bruno card", [bruno], "USD"), datetime.date(2026, 11, 8), "-8", beneficiary=None
         )
+        # The personal wallets without a single owner are ignored
         family = create_wallet("Family card", [anna, bruno])
-        create_transaction(family, datetime.date(2026, 11, 8), "-80.00", is_shared=True)
+        create_transaction(family, datetime.date(2026, 11, 8), "-80.00")
         create_transfer(family, joint, datetime.date(2026, 11, 8), "80.00")
-        # The expenses of the joint wallets are paid by everyone
-        create_transaction(joint, datetime.date(2026, 11, 8), "-80.00", is_shared=True)
+        create_transfer(anna_bank, family, datetime.date(2026, 11, 8), "80.00")
 
         response = anna_client.get(self.url, {"month": "2026-11"})
 
@@ -116,8 +128,8 @@ class TestFamilyBalanceView:
                     "level": "2000.00",
                     "wallets": [{"id": holiday.pk, "name": "Holiday"}, {"id": joint.pk, "name": "Joint"}],
                     "members": [
-                        member(anna, "1200.00", "250.00", "1450.00", "550.00", [anna_bank, anna_cash]),
-                        member(bruno, "1600.00", "0.00", "1600.00", "400.00", [bruno_bank]),
+                        member(anna, "1120.00", "250.00", "-40.00", "1330.00", "670.00", [anna_bank, anna_cash]),
+                        member(bruno, "1480.00", "40.00", "-100.00", "1420.00", "580.00", [bruno_bank]),
                     ],
                 },
             ],
@@ -126,7 +138,7 @@ class TestFamilyBalanceView:
     def test_currencies_apart(self, anna_client, anna):
         create_contribution("100", currency="USD")
         create_contribution("100")
-        create_transaction(create_wallet("Card", [anna], "USD"), datetime.date(2026, 11, 1), "-30", is_shared=True)
+        create_transaction(create_wallet("Card", [anna], "USD"), datetime.date(2026, 11, 1), "-30", beneficiary=None)
 
         response = anna_client.get(self.url, {"month": "2026-11"})
 
@@ -138,7 +150,7 @@ class TestFamilyBalanceView:
     def test_all_active_users_are_members(self, anna_client, anna, bruno):
         create_contribution("1000", start_month=datetime.date(2026, 11, 1))
         inactive = User.objects.create_user("old@example.com", is_active=False)
-        create_transaction(create_wallet("Old bank", [inactive]), datetime.date(2026, 11, 1), "-30", is_shared=True)
+        create_transaction(create_wallet("Old bank", [inactive]), datetime.date(2026, 11, 1), "-30", beneficiary=None)
 
         response = anna_client.get(self.url, {"month": "2026-11"})
 
@@ -148,7 +160,7 @@ class TestFamilyBalanceView:
 
     def test_over_payer_raises_the_level(self, anna_client, anna, bruno):
         create_contribution()
-        create_transaction(create_wallet("Anna bank", [anna]), datetime.date(2026, 10, 5), "-300", is_shared=True)
+        create_transaction(create_wallet("Anna bank", [anna]), datetime.date(2026, 10, 5), "-300", beneficiary=None)
 
         response = anna_client.get(self.url, {"month": "2026-11"})
 

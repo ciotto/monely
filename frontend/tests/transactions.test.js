@@ -18,6 +18,10 @@ const TAGS = [
   { id: 5, name: "car", color: "#dc2626" },
   { id: 6, name: "holiday-2026", color: "#7c3aed" },
 ];
+const USERS = [
+  { id: 1, email: "anna@example.com", first_name: "Anna", last_name: "" },
+  { id: 2, email: "luca@example.com", first_name: "Luca", last_name: "Neri" },
+];
 const TRANSACTIONS = [
   {
     id: 7,
@@ -28,15 +32,18 @@ const TRANSACTIONS = [
     category: 3,
     tags: [5, 6],
     notes: "Weekly shopping",
-    is_shared: true,
+    // A shared expense paid from a personal wallet
+    beneficiary: null,
   },
   { id: 8, wallet: 1, date: "2026-11-05", amount: "1500.00", description: "Pay", category: 4, tags: [], notes: "" },
-  { id: 9, wallet: 2, date: "2026-10-31", amount: "-9.99", description: "Old", category: null, tags: [], notes: "" },
-].map((transaction) => ({ is_shared: false, ...transaction }));
+  // Paid for another member
+  { id: 9, wallet: 2, date: "2026-10-31", amount: "-9.99", description: "Old", beneficiary: 2, tags: [], notes: "" },
+].map((transaction) => ({ beneficiary: 1, category: null, ...transaction }));
 // The requests every transaction page makes
 const LOOKUPS = {
   "GET /api/auth/me/": [200, USER],
   "GET /api/wallets/": [200, WALLETS],
+  "GET /api/wallets/owners/": [200, USERS],
   "GET /api/categories/": [200, CATEGORIES],
   "GET /api/tags/": [200, TAGS],
   "GET /api/recurring-transactions/due/": [200, []],
@@ -77,9 +84,12 @@ describe("transactions", () => {
         "background-color: rgb(220, 38, 38);",
         "background-color: rgb(124, 58, 237);",
       ]);
-      // Only the shared expenses have the badge
-      expect(cells[1].find("[data-shared]").attributes("title")).toBe("Shared expense");
-      expect(wrapper.findAll("[data-shared]")).toHaveLength(1);
+      // Only the transactions for someone else than who the wallet belongs to have the badge
+      expect(cells[1].find("[data-beneficiary]").attributes("title")).toBe("For the family");
+      expect(wrapper.findAll("[data-beneficiary]").map((badge) => badge.attributes("title"))).toEqual([
+        "For the family",
+        "For Luca Neri",
+      ]);
       expect(cells[2].find("svg").exists()).toBe(true);
       expect(cells[4].classes()).toContain("text-expense");
       expect(wrapper.findAll("tbody tr")[1].findAll("td")[4].classes()).toContain("text-income");
@@ -127,15 +137,21 @@ describe("transactions", () => {
       await wrapper.find("select[name=kind]").setValue("expense");
       await wrapper.find("select[name=category]").setValue("3");
       await wrapper.find("select[name=tag]").setValue("6");
-      await wrapper.find("select[name=shared]").setValue("true");
+      expect(wrapper.findAll("select[name=beneficiary] option").map((option) => option.text())).toEqual([
+        "All",
+        "The family",
+        "Anna",
+        "Luca Neri",
+      ]);
+      await wrapper.find("select[name=beneficiary]").setValue("family");
       await wrapper.find("input[name=date_from]").setValue("2026-11-01");
       await wrapper.find("input[name=date_to]").setValue("2026-11-30");
       await flushPromises();
       expect(fetch.mock.lastCall[0]).toBe(
-        "/api/transactions/?wallet=1&kind=expense&category=3&tag=6&shared=true&date_from=2026-11-01&date_to=2026-11-30",
+        "/api/transactions/?wallet=1&kind=expense&category=3&tag=6&beneficiary=family&date_from=2026-11-01&date_to=2026-11-30",
       );
       expect(router.currentRoute.value.fullPath).toBe(
-        "/transactions?wallet=1&kind=expense&category=3&tag=6&shared=true&date_from=2026-11-01&date_to=2026-11-30",
+        "/transactions?wallet=1&kind=expense&category=3&tag=6&beneficiary=family&date_from=2026-11-01&date_to=2026-11-30",
       );
     });
 
@@ -422,6 +438,7 @@ describe("transactions", () => {
       // The new wallets, categories and tags are loaded too
       expect(fetch.mock.calls.slice(calls + 1).map(([url]) => url)).toEqual([
         "/api/wallets/",
+        "/api/wallets/owners/",
         "/api/categories/",
         "/api/tags/",
         "/api/recurring-transactions/due/",
@@ -526,7 +543,14 @@ describe("transactions", () => {
       await wrapper.find("select[name=category]").setValue("3");
       await wrapper.findAll("input[name=tags]")[1].setChecked(true);
       await wrapper.find("textarea[name=notes]").setValue("Weekly shopping");
-      await wrapper.find("input[name=is_shared]").setChecked(true);
+      // For the owner of the wallet unless stated otherwise
+      expect(wrapper.find("select[name=beneficiary]").element.value).toBe("1");
+      expect(wrapper.findAll("select[name=beneficiary] option").map((option) => option.text())).toEqual([
+        "The family",
+        "Anna",
+        "Luca Neri",
+      ]);
+      await wrapper.find("select[name=beneficiary]").setValue("");
       expect(wrapper.findAll("input[name=tags]")[1].element.closest("label").classList).toContain("text-white");
       await submit(wrapper);
       expect(lastBody(fetch, "/api/transactions/", "POST")).toEqual({
@@ -535,7 +559,7 @@ describe("transactions", () => {
         description: "Supermarket",
         tags: [6],
         notes: "Weekly shopping",
-        is_shared: true,
+        beneficiary: null,
         amount: "-42.3",
         category: 3,
       });
@@ -543,7 +567,11 @@ describe("transactions", () => {
     });
 
     it("creates an income without a category", async () => {
-      const wallets = [...WALLETS, { id: 10, name: "Cash", currency: "EUR", owners: [1], is_archived: false }];
+      const wallets = [
+        ...WALLETS,
+        { id: 10, name: "Cash", currency: "EUR", owners: [2], is_archived: false },
+        { id: 11, name: "Joint", currency: "EUR", owners: [], is_archived: false, is_shared: true },
+      ];
       const fetch = mockFetch({
         ...LOOKUPS,
         "GET /api/wallets/": [200, wallets],
@@ -552,7 +580,12 @@ describe("transactions", () => {
       const { wrapper } = await mountAt("/transactions/new");
       // With many wallets none is chosen in advance
       expect(wrapper.find("select[name=wallet]").element.value).toBe("");
+      // Choosing a wallet makes the transaction for whom it belongs to
+      await wrapper.find("select[name=wallet]").setValue("11");
+      expect(wrapper.find("select[name=beneficiary]").element.value).toBe("");
+      await wrapper.find("select[name=beneficiary]").setValue("1");
       await wrapper.find("select[name=wallet]").setValue("10");
+      expect(wrapper.find("select[name=beneficiary]").element.value).toBe("2");
       await wrapper.find("input[name=kind][value=income]").setChecked(true);
       expect(wrapper.find("input[name=kind][value=income]").element.closest("label").classList).toContain(
         "text-income",
@@ -567,7 +600,7 @@ describe("transactions", () => {
         description: "Gift",
         tags: [],
         notes: "",
-        is_shared: false,
+        beneficiary: 2,
         amount: "100",
         category: null,
       });
@@ -600,7 +633,7 @@ describe("transactions", () => {
         description: "Pay",
         tags: [],
         notes: "",
-        is_shared: false,
+        beneficiary: 1,
         amount: "1600",
         category: null,
       });
@@ -619,8 +652,14 @@ describe("transactions", () => {
       expect(wrapper.find("input[name=amount]").element.value).toBe("42.30");
       expect(wrapper.find("select[name=category]").element.value).toBe("3");
       expect(wrapper.find("textarea[name=notes]").element.value).toBe("Weekly shopping");
+      // Not the default of the wallet, which is not chosen again
+      expect(wrapper.find("select[name=beneficiary]").element.value).toBe("");
       await submit(wrapper);
-      expect(lastBody(fetch, "/api/transactions/7/", "PATCH")).toMatchObject({ amount: "-42.30", category: 3 });
+      expect(lastBody(fetch, "/api/transactions/7/", "PATCH")).toMatchObject({
+        amount: "-42.30",
+        category: 3,
+        beneficiary: null,
+      });
     });
 
     it("shows the field errors returned by the backend", async () => {
@@ -632,6 +671,7 @@ describe("transactions", () => {
         category: ["Invalid pk."],
         tags: ["Invalid tag."],
         notes: ["Invalid notes."],
+        beneficiary: ["Invalid pk."],
       };
       mockFetch({ ...LOOKUPS, "POST /api/transactions/": [400, errors] });
       const { wrapper, router } = await mountAt("/transactions/new");

@@ -124,7 +124,8 @@ onMounted(load);
               <tr>
                 <th class="px-4 py-2 font-medium">{{ $t("family.columns.member") }}</th>
                 <th class="px-4 py-2 text-right font-medium">{{ $t("family.columns.transfers") }}</th>
-                <th class="px-4 py-2 text-right font-medium">{{ $t("family.columns.sharedExpenses") }}</th>
+                <th class="px-4 py-2 text-right font-medium">{{ $t("family.columns.paidForOthers") }}</th>
+                <th class="px-4 py-2 text-right font-medium">{{ $t("family.columns.paidByOthers") }}</th>
                 <th class="px-4 py-2 text-right font-medium">{{ $t("family.columns.paid") }}</th>
                 <th class="px-4 py-2 text-right font-medium">{{ $t("family.columns.suggested") }}</th>
                 <th class="px-4 py-2">
@@ -137,7 +138,10 @@ onMounted(load);
                 <td class="px-4 py-2">{{ memberName(member) }}</td>
                 <td class="px-4 py-2 text-right tabular-nums">{{ amount(member.transfers, currency.currency) }}</td>
                 <td class="px-4 py-2 text-right tabular-nums">
-                  {{ amount(member.shared_expenses, currency.currency) }}
+                  {{ amount(member.paid_for_others, currency.currency) }}
+                </td>
+                <td class="px-4 py-2 text-right tabular-nums">
+                  {{ amount(member.paid_by_others, currency.currency) }}
                 </td>
                 <td class="px-4 py-2 text-right tabular-nums">{{ amount(member.paid, currency.currency) }}</td>
                 <td

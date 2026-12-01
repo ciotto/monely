@@ -652,10 +652,10 @@ describe("App", () => {
         "GET /api/wallets/": [200, []],
       });
       const { wrapper } = await mountAt("/wallets/new");
-      expect(wrapper.text()).not.toContain("It receives the family contributions");
+      expect(wrapper.text()).not.toContain("It belongs to the family and receives its contributions");
 
       await wrapper.find("input[name=is_shared]").setChecked(true);
-      expect(wrapper.text()).toContain("It receives the family contributions");
+      expect(wrapper.text()).toContain("It belongs to the family and receives its contributions");
       // It belongs to the whole family
       expect(wrapper.find("input[name=owner]").exists()).toBe(false);
       await fill(wrapper, { name: "Joint account" });

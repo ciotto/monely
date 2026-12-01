@@ -81,14 +81,14 @@ class ContributionAdmin(admin.ModelAdmin):
 
 @admin.register(Transaction)
 class TransactionAdmin(admin.ModelAdmin):
-    list_display = ("date", "description", "amount", "wallet", "category", "is_shared", "transfer")
-    list_filter = ("is_shared", "wallet", "category", "tags")
+    list_display = ("date", "description", "amount", "wallet", "category", "beneficiary", "transfer")
+    list_filter = ("beneficiary", "wallet", "category", "tags")
     # The transactions of a transfer, and the occurrences of a recurring transaction, are kept consistent by the API
     readonly_fields = ("transfer", "recurring_transaction")
     search_fields = ("description", "notes")
     date_hierarchy = "date"
     filter_horizontal = ("tags",)
-    list_select_related = ("wallet", "category")
+    list_select_related = ("wallet", "category", "beneficiary")
 
 
 class ReadOnlyTransactionInline(admin.TabularInline):
@@ -114,6 +114,6 @@ class RecurringTransactionAdmin(admin.ModelAdmin):
     list_filter = ("frequency", "wallet", "category", "tags")
     search_fields = ("description", "notes")
     filter_horizontal = ("tags",)
-    list_select_related = ("wallet", "category")
+    list_select_related = ("wallet", "category", "beneficiary")
     # The transactions that registered its occurrences
     inlines = (ReadOnlyTransactionInline,)

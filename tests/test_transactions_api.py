@@ -63,7 +63,7 @@ class TestTransactionListView:
             # Ordered by name, like the tags themselves
             "tags": [tags[1].pk, tags[0].pk],
             "notes": "November salary",
-            "is_shared": False,
+            "beneficiary": None,
             "transfer": None,
             "recurring_transaction": None,
             "created_at": transaction.created_at.isoformat().replace("+00:00", "Z"),
@@ -144,11 +144,13 @@ class TestTransactionListView:
 
         assert [item["id"] for item in response.json()["results"]] == [transaction.pk]
 
-    @pytest.mark.parametrize("shared, expected", [("true", [0]), ("false", [1])])
-    def test_filter_by_shared(self, user_client, wallet, shared, expected):
-        transactions = [create_transaction(wallet, is_shared=True), create_transaction(wallet)]
+    @pytest.mark.parametrize("for_family, expected", [(True, [1]), (False, [0])])
+    def test_filter_by_beneficiary(self, user_client, user, wallet, for_family, expected):
+        # The transfers are never for anyone
+        create_transaction(wallet, transfer=Transfer.objects.create())
+        transactions = [create_transaction(wallet, beneficiary=user), create_transaction(wallet)]
 
-        response = user_client.get(self.url, {"shared": shared})
+        response = user_client.get(self.url, {"beneficiary": "family" if for_family else user.pk})
 
         assert [item["id"] for item in response.json()["results"]] == [transactions[i].pk for i in expected]
 
@@ -188,6 +190,7 @@ class TestTransactionListView:
             ({"kind": "refund"}, "kind"),
             ({"category": "groceries"}, "category"),
             ({"tag": 999}, "tag"),
+            ({"beneficiary": 999}, "beneficiary"),
             ({"date_from": "11/02/2026"}, "date_from"),
             ({"date_from": "2026-11-10", "date_to": "2026-11-02"}, "date_to"),
         ],
@@ -214,7 +217,7 @@ class TestTransactionCreate:
                 "category": category.pk,
                 "tags": [tag.pk for tag in tags],
                 "notes": "Weekly shopping",
-                "is_shared": True,
+                "beneficiary": None,
             },
             format="json",
         )
@@ -229,7 +232,7 @@ class TestTransactionCreate:
         assert transaction.category == category
         assert set(transaction.tags.all()) == set(tags)
         assert transaction.notes == "Weekly shopping"
-        assert transaction.is_shared
+        assert transaction.beneficiary is None
 
     def test_create_minimal(self, user_client, wallet):
         response = user_client.post(
@@ -243,6 +246,30 @@ class TestTransactionCreate:
         assert transaction.category is None
         assert not transaction.tags.exists()
         assert transaction.notes == ""
+        # On a joint wallet (or a personal one without a single owner) it is for the family
+        assert transaction.beneficiary is None
+
+    def test_create_default_beneficiary(self, user_client, user, wallet):
+        wallet.owners.set([user])
+
+        response = user_client.post(
+            self.url,
+            {"wallet": wallet.pk, "date": "2026-11-12", "amount": "-10", "description": "Lunch"},
+            format="json",
+        )
+
+        assert response.json()["beneficiary"] == user.pk
+
+    def test_create_for_family_on_personal_wallet(self, user_client, user, wallet):
+        wallet.owners.set([user])
+
+        response = user_client.post(
+            self.url,
+            {"wallet": wallet.pk, "date": "2026-11-12", "amount": "-10", "description": "Lunch", "beneficiary": None},
+            format="json",
+        )
+
+        assert response.json()["beneficiary"] is None
 
     def test_create_missing_fields(self, user_client):
         response = user_client.post(self.url, {}, format="json")
@@ -341,6 +368,14 @@ class TestTransactionDetail:
         assert transaction.category is None
         assert list(transaction.tags.all()) == [tags[0]]
         assert transaction.notes == "Split with Luca"
+
+    def test_update_keeps_beneficiary(self, user_client, user, wallet):
+        # Also when it is not the default one of the wallet
+        transaction = create_transaction(wallet, beneficiary=user)
+
+        response = user_client.patch(self.url(transaction), {"amount": "-12.00"}, format="json")
+
+        assert response.json()["beneficiary"] == user.pk
 
     def test_update_on_archived_wallet(self, user_client, wallet):
         # Transactions of an archived wallet can still be fixed

@@ -179,6 +179,7 @@ describe("bank statements", () => {
     const LOOKUPS = {
       "GET /api/auth/me/": [200, USER],
       "GET /api/wallets/": [200, WALLETS],
+      "GET /api/wallets/owners/": [200, []],
       "GET /api/categories/": [200, []],
       "GET /api/tags/": [200, []],
       "GET /api/recurring-transactions/due/": [200, []],
@@ -315,7 +316,8 @@ describe("bank statements", () => {
         description: "Streaming",
         tags: [],
         notes: "",
-        is_shared: false,
+        // For the owner of the wallet
+        beneficiary: 1,
         amount: "-9.99",
         category: null,
       });

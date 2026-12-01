@@ -18,8 +18,24 @@ const EUR = {
   level: "2000.00",
   wallets: [{ id: 3, name: "Joint" }],
   members: [
-    { ...ANNA, transfers: "1000.00", shared_expenses: "250.00", paid: "1250.00", suggested: "750.00", wallets: [1] },
-    { ...LUCA, transfers: "2000.00", shared_expenses: "0.00", paid: "2000.00", suggested: "0.00", wallets: [] },
+    {
+      ...ANNA,
+      transfers: "1000.00",
+      paid_for_others: "300.00",
+      paid_by_others: "-50.00",
+      paid: "1250.00",
+      suggested: "750.00",
+      wallets: [1],
+    },
+    {
+      ...LUCA,
+      transfers: "2000.00",
+      paid_for_others: "0.00",
+      paid_by_others: "0.00",
+      paid: "2000.00",
+      suggested: "0.00",
+      wallets: [],
+    },
   ],
 };
 const BALANCE = { month: "2026-11", currencies: [EUR] };
@@ -54,8 +70,8 @@ describe("family balance", () => {
     );
     expect(wrapper.find("[data-wallets]").text()).toBe("Joint wallets: Joint.");
     expect(members(wrapper)).toEqual([
-      ["Anna Bianchi", "€1,000.00", "€250.00", "€1,250.00", "€750.00", "Register transfer"],
-      ["luca@example.com", "€2,000.00", "€0.00", "€2,000.00", "€0.00", ""],
+      ["Anna Bianchi", "€1,000.00", "€300.00", "-€50.00", "€1,250.00", "€750.00", "Register transfer"],
+      ["luca@example.com", "€2,000.00", "€0.00", "€0.00", "€2,000.00", "€0.00", ""],
     ]);
     const suggested = wrapper.findAll("[data-suggested]");
     expect(suggested[0].classes()).toContain("text-expense");
@@ -67,6 +83,7 @@ describe("family balance", () => {
       "GET /api/auth/me/": [200, USER],
       "GET /api/family-balance/": [200, BALANCE],
       "GET /api/wallets/": [200, WALLETS],
+      "GET /api/wallets/owners/": [200, [ANNA, LUCA]],
       "POST /api/transfers/": [201, {}],
       "GET /api/transactions/": [200, { count: 0, next: null, previous: null, results: [] }],
       "GET /api/categories/": [200, []],
@@ -102,6 +119,7 @@ describe("family balance", () => {
       "GET /api/auth/me/": [200, USER],
       "GET /api/family-balance/": [200, { ...BALANCE, currencies: [EUR, usd] }],
       "GET /api/wallets/": [200, WALLETS],
+      "GET /api/wallets/owners/": [200, [ANNA, LUCA]],
       "GET /api/categories/": [200, []],
       "GET /api/tags/": [200, []],
       "GET /api/recurring-transactions/due/": [200, []],
@@ -126,6 +144,7 @@ describe("family balance", () => {
     const lookups = {
       "GET /api/auth/me/": [200, USER],
       "GET /api/wallets/": [200, WALLETS],
+      "GET /api/wallets/owners/": [200, [ANNA, LUCA]],
       "GET /api/categories/": [200, []],
       "GET /api/tags/": [200, []],
       "GET /api/recurring-transactions/due/": [200, []],

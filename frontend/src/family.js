@@ -25,3 +25,14 @@ export function pendingTransfers(balance) {
       .map((member) => ({ key: `${currency.id}-${member.id}`, currency, member })),
   );
 }
+
+// Who the money of a wallet belongs to, so who its transactions are for unless stated otherwise: the owner of a personal
+// wallet, or the family (null) for a joint one
+export function defaultBeneficiary(wallet) {
+  return !wallet.is_shared && wallet.owners.length === 1 ? wallet.owners[0] : null;
+}
+
+// Whether a transaction moves a contribution in the family balance: it is for someone else than who pays it
+export function movesContribution(transaction, wallet) {
+  return !transaction.transfer && transaction.beneficiary !== defaultBeneficiary(wallet);
+}
