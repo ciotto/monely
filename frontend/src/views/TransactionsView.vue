@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, reactive, ref, useTemplateRef, watch } from "vue";
-import { ArrowLeftRight, Repeat, User, Users } from "@lucide/vue";
+import { ArrowLeftRight, Repeat, Scale, User, Users } from "@lucide/vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 
@@ -383,7 +383,7 @@ onMounted(() => {
         <span class="block text-slate-500">{{ $t("transactions.filters.kind") }}</span>
         <select v-model="filters.kind" name="kind" class="mt-1 block w-full rounded border border-slate-300 px-2 py-1">
           <option value="">{{ $t("transactions.filters.all") }}</option>
-          <option v-for="kind in ['income', 'expense', 'transfer']" :key="kind" :value="kind">
+          <option v-for="kind in ['income', 'expense', 'transfer', 'adjustment']" :key="kind" :value="kind">
             {{ $t(`transactions.filters.kinds.${kind}`) }}
           </option>
         </select>
@@ -510,6 +510,15 @@ onMounted(() => {
                   <ArrowLeftRight class="size-4 shrink-0" aria-hidden="true" />
                   {{ $t("transactions.transfer") }}
                 </span>
+                <span
+                  v-else-if="transaction.is_adjustment"
+                  data-adjustment
+                  class="flex items-center gap-2 text-slate-500"
+                  :title="$t('transactions.adjustmentHint')"
+                >
+                  <Scale class="size-4 shrink-0" aria-hidden="true" />
+                  {{ $t("transactions.adjustment") }}
+                </span>
                 <span v-else-if="transaction.category" class="flex items-center gap-2">
                   <CategoryIcon
                     v-if="categories[transaction.category].icon"
@@ -533,7 +542,12 @@ onMounted(() => {
                 {{ formatAmount(transaction.amount, wallets[transaction.wallet].currency, locale) }}
               </td>
               <td class="px-4 py-2 text-right whitespace-nowrap">
-                <RouterLink :to="editRoute(transaction)" class="text-brand hover:text-brand-dark">
+                <!-- A balance correction depends on the balance when it was entered: it is deleted and entered again -->
+                <RouterLink
+                  v-if="!transaction.is_adjustment"
+                  :to="editRoute(transaction)"
+                  class="text-brand hover:text-brand-dark"
+                >
                   {{ $t("transactions.edit") }}
                 </RouterLink>
                 <button type="button" class="ml-3 text-expense hover:underline" @click="remove(transaction)">

@@ -7,7 +7,7 @@ from django.urls import reverse
 
 from core.models import Category, Tag, Transaction, Transfer, User, Wallet
 
-HEADER = "date,wallet,currency,amount,description,category,tags,notes,transfer,shared,beneficiary\r\n"
+HEADER = "date,wallet,currency,amount,description,category,tags,notes,transfer,shared,beneficiary,adjustment\r\n"
 
 
 @pytest.fixture
@@ -51,8 +51,8 @@ class TestTransactionExportView:
         assert response.content.decode() == (
             "﻿"
             + HEADER
-            + "2026-11-01,Card,USD,-10.00,Shopping,,,,,,\r\n"
-            + '2026-11-05,Bank,EUR,1500.50,Shopping,Groceries,car|holiday-2026,"Line 1\n""Line 2""",,,\r\n'
+            + "2026-11-01,Card,USD,-10.00,Shopping,,,,,,,\r\n"
+            + '2026-11-05,Bank,EUR,1500.50,Shopping,Groceries,car|holiday-2026,"Line 1\n""Line 2""",,,,\r\n'
         )
 
     def test_export_beneficiary(self, user_client, user, wallet):
@@ -68,11 +68,11 @@ class TestTransactionExportView:
         response = user_client.get(self.url)
 
         assert response.content.decode().splitlines()[1:] == [
-            "2026-11-01,Bank,EUR,-10.00,Shopping,,,,,,mario@example.com",
-            "2026-11-02,Bank,EUR,-10.00,Shopping,,,,,,",
-            "2026-11-03,Personal,EUR,-10.00,Shopping,,,,,1,",
-            "2026-11-04,Personal,EUR,-10.00,Shopping,,,,,,",
-            "2026-11-05,Personal,EUR,-10.00,Shopping,,,,,,anna@example.com",
+            "2026-11-01,Bank,EUR,-10.00,Shopping,,,,,,mario@example.com,",
+            "2026-11-02,Bank,EUR,-10.00,Shopping,,,,,,,",
+            "2026-11-03,Personal,EUR,-10.00,Shopping,,,,,1,,",
+            "2026-11-04,Personal,EUR,-10.00,Shopping,,,,,,,",
+            "2026-11-05,Personal,EUR,-10.00,Shopping,,,,,,anna@example.com,",
         ]
 
     def test_export_transfer(self, user_client, wallet):
@@ -83,9 +83,18 @@ class TestTransactionExportView:
         response = user_client.get(self.url)
 
         assert response.content.decode().splitlines()[1:] == [
-            f"2026-11-03,Bank,EUR,-50.00,Shopping,,,,{transfer.pk},,",
-            f"2026-11-03,Cash,EUR,50.00,Shopping,,,,{transfer.pk},,",
+            f"2026-11-03,Bank,EUR,-50.00,Shopping,,,,{transfer.pk},,,",
+            f"2026-11-03,Cash,EUR,50.00,Shopping,,,,{transfer.pk},,,",
         ]
+
+    def test_export_balance_correction(self, user_client, user, wallet):
+        personal = Wallet.objects.create(name="Personal")
+        personal.owners.set([user])
+        create_transaction(personal, day=3, amount="-7.00", beneficiary=user, is_adjustment=True)
+
+        response = user_client.get(self.url)
+
+        assert response.content.decode().splitlines()[1:] == ["2026-11-03,Personal,EUR,-7.00,Shopping,,,,,,,1"]
 
     def test_export_filtered(self, user_client, wallet):
         tag = Tag.objects.create(name="car")
@@ -94,7 +103,7 @@ class TestTransactionExportView:
 
         response = user_client.get(self.url, {"tag": tag.pk, "date_from": "2026-11-01"})
 
-        assert response.content.decode().splitlines()[1:] == ["2026-11-01,Bank,EUR,-10.00,Shopping,,car,,,,"]
+        assert response.content.decode().splitlines()[1:] == ["2026-11-01,Bank,EUR,-10.00,Shopping,,car,,,,,"]
 
     def test_export_invalid_filters(self, user_client):
         response = user_client.get(self.url, {"date_from": "2026-11-02", "date_to": "2026-11-01"})
@@ -194,6 +203,31 @@ class TestTransactionImportView:
         assert response.status_code == 201
         assert user_client.get(reverse("api:transactions-export")).content == exported
 
+    def test_import_balance_correction(self, user_client, user, wallet):
+        response = self.post(user_client, HEADER + "2026-11-01,Bank,EUR,-7.00,Correction,,,Lost,,,,1\r\n")
+
+        assert response.status_code == 201
+        transaction = Transaction.objects.get()
+        assert (transaction.is_adjustment, transaction.amount, transaction.notes) == (True, Decimal("-7.00"), "Lost")
+
+    @pytest.mark.parametrize(
+        "row",
+        [
+            "2026-11-01,Bank,EUR,-7,Fix,Fees,,,,,,1",
+            "2026-11-01,Bank,EUR,-7,Fix,,car,,,,,1",
+            "2026-11-01,Bank,EUR,-7,Fix,,,,a,,,1",
+            "2026-11-01,Bank,EUR,-7,Fix,,,,,1,,1",
+            "2026-11-01,Bank,EUR,-7,Fix,,,,,,mario@example.com,1",
+        ],
+    )
+    def test_import_invalid_balance_correction(self, user_client, user, wallet, row):
+        response = self.post(user_client, HEADER + row + "\r\n")
+
+        assert response.status_code == 400
+        assert response.json() == {
+            "file": ["Row 2, adjustment: A balance correction has no category and no tags, and it is not for anyone."]
+        }
+
     def test_import_transfers(self, user_client, wallet):
         response = self.post(
             user_client,
@@ -227,7 +261,7 @@ class TestTransactionImportView:
         assert response.status_code == 201
         new = Transfer.objects.get()
         assert user_client.get(reverse("api:transactions-export")).content == exported.replace(
-            f",{transfer.pk},,\r\n".encode(), f",{new.pk},,\r\n".encode()
+            f",{transfer.pk},,,\r\n".encode(), f",{new.pk},,,\r\n".encode()
         )
 
     @pytest.mark.parametrize(

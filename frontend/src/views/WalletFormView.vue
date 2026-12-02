@@ -17,6 +17,8 @@ const form = reactive({
   owner: auth.user.id,
   is_shared: false,
   is_archived: false,
+  // Hidden when its transactions are entered only in part, so its balance would be misleading
+  show_in_dashboard: true,
 });
 // How to read the bank statements: the columns are found by their header, the amount is either a signed column or the
 // difference between an income and an expense column
@@ -63,7 +65,7 @@ onMounted(async () => {
     ]);
     owners.value = ownerList;
     if (wallet) {
-      for (const field of ["name", "currency", "is_archived", "is_shared"]) {
+      for (const field of ["name", "currency", "is_archived", "is_shared", "show_in_dashboard"]) {
         form[field] = wallet[field];
       }
       // A joint wallet has no owner: the current user is proposed if it becomes personal
@@ -302,6 +304,13 @@ async function submit() {
           </label>
         </template>
       </fieldset>
+      <label class="block">
+        <span class="flex items-center gap-2">
+          <input v-model="form.show_in_dashboard" type="checkbox" name="show_in_dashboard" class="accent-brand" />
+          <span class="text-sm font-medium">{{ $t("wallets.form.fields.show_in_dashboard") }}</span>
+        </span>
+        <span class="mt-1 block text-sm text-slate-500">{{ $t("wallets.form.dashboardHint") }}</span>
+      </label>
       <label v-if="walletId !== null" class="flex items-center gap-2">
         <input v-model="form.is_archived" type="checkbox" name="is_archived" class="accent-brand" />
         <span class="text-sm font-medium">{{ $t("wallets.form.fields.is_archived") }}</span>

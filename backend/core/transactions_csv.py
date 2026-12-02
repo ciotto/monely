@@ -12,6 +12,7 @@ from core.models import Category, Tag, Transaction, Transfer, User, Wallet
 # Who a transaction is for: `shared` is 1 for the family, `beneficiary` the email of a user; with neither of them, it is
 # for whom the money of its wallet belongs to (the owner of a personal wallet, or the family for a joint one), and the
 # export leaves them empty in that case
+# A balance correction has 1 in the `adjustment` column, and only a wallet, a date, an amount, a description and notes
 COLUMNS = (
     "date",
     "wallet",
@@ -24,6 +25,7 @@ COLUMNS = (
     "transfer",
     "shared",
     "beneficiary",
+    "adjustment",
 )
 REQUIRED_COLUMNS = ("date", "wallet", "amount", "description")
 # Joins the names of the tags in a single cell
@@ -47,6 +49,7 @@ def write_transactions(transactions, file):
                 item.notes,
                 item.transfer_id or "",
                 *beneficiary_columns(item),
+                "1" if item.is_adjustment else "",
             )
         )
 
@@ -83,8 +86,16 @@ class TransactionRowSerializer(serializers.Serializer):
         required=False,
         error_messages={"does_not_exist": _("No user has this email.")},
     )
+    # A balance correction: 1, or empty; files exported before it existed have no such column
+    adjustment = serializers.BooleanField(required=False, default=False)
 
     def validate(self, attrs):
+        if attrs["adjustment"] and any(
+            attrs.get(field) for field in ("category", "tags", "transfer", "shared", "beneficiary")
+        ):
+            raise serializers.ValidationError(
+                {"adjustment": [_("A balance correction has no category and no tags, and it is not for anyone.")]}
+            )
         if attrs.get("transfer") and (attrs.get("category") or attrs.get("tags")):
             raise serializers.ValidationError({"transfer": [_("A transfer has no category and no tags.")]})
         if attrs.get("transfer") and (attrs["shared"] or "beneficiary" in attrs):
@@ -181,6 +192,7 @@ class TransactionImporter:
             category=category,
             notes=data.get("notes", ""),
             beneficiary=self.get_beneficiary(data, wallet),
+            is_adjustment=data["adjustment"],
         )
         item.tags.set([self.get_label(Tag, "tags", name) for name in data.get("tags", [])])
         self.created["transactions"] += 1

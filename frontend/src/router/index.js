@@ -16,6 +16,7 @@ import TransactionsView from "@/views/TransactionsView.vue";
 import TransferFormView from "@/views/TransferFormView.vue";
 import UserFormView from "@/views/UserFormView.vue";
 import UsersView from "@/views/UsersView.vue";
+import WalletBalanceView from "@/views/WalletBalanceView.vue";
 import WalletFormView from "@/views/WalletFormView.vue";
 import WalletsView from "@/views/WalletsView.vue";
 
@@ -36,6 +37,12 @@ const routes = [
   { path: "/wallets", name: "wallets", component: WalletsView, meta: { settings: true } },
   { path: "/wallets/new", name: "wallet-new", component: WalletFormView, meta: { settings: true } },
   { path: "/wallets/:id(\\d+)", name: "wallet-edit", component: WalletFormView, meta: { settings: true } },
+  {
+    path: "/wallets/:id(\\d+)/balance",
+    name: "wallet-balance",
+    component: WalletBalanceView,
+    meta: { settings: true },
+  },
   { path: "/wallets/:id(\\d+)/import", name: "wallet-import", component: BankImportView, meta: { settings: true } },
   {
     path: "/categories",

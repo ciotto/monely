@@ -10,9 +10,9 @@ EXPENSES = Sum("amount", filter=Q(amount__lt=0), default=0)
 
 
 def totals(transactions, month):
-    """The income and the expenses of the month, by currency and category; transfers are neither."""
+    """The income and the expenses of the month, by currency and category; transfers and corrections are neither."""
     rows = (
-        transactions.filter(transfer=None, date__gte=month, date__lt=add_months(month, 1))
+        transactions.filter(transfer=None, is_adjustment=False, date__gte=month, date__lt=add_months(month, 1))
         .values("wallet__currency", "category")
         .annotate(income=INCOME, expenses=EXPENSES)
         .order_by()
@@ -25,10 +25,11 @@ def build_dashboard(month, wallet=None):
     Summarizes a month: the totals are compared with the same month of the previous year, the categories also with the
     previous month. The budgets cover all the wallets, so they are left out when one is chosen.
 
-    The balances of the wallets are computed at the end of the month; archived wallets are listed only when chosen.
+    The balances of the wallets are computed at the end of the month; archived wallets, and the ones hidden from the
+    dashboard, are listed only when chosen; the transactions of all of them count in the totals.
     """
     transactions = Transaction.objects.all()
-    wallets = Wallet.objects.filter(is_archived=False)
+    wallets = Wallet.objects.filter(is_archived=False, show_in_dashboard=True)
     if wallet is not None:
         transactions = transactions.filter(wallet=wallet)
         wallets = Wallet.objects.filter(pk=wallet.pk)

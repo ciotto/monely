@@ -25,6 +25,8 @@ from core.reconciliation import reconcile
 # The transactions of a transfer change only through the transfer, which keeps them consistent
 TRANSFER_LEG_ERROR = _("This transaction belongs to a transfer: edit the transfer instead.")
 RECURRING_ENDED_ERROR = _("This recurring transaction has ended.")
+# A balance correction depends on the balance when it was entered, so it is deleted and entered again instead
+ADJUSTMENT_ERROR = _("This transaction corrects the balance: delete it and correct the balance again.")
 
 
 def check_password(password, **user_fields):
@@ -87,6 +89,7 @@ class WalletSerializer(serializers.ModelSerializer):
             "owners",
             "is_archived",
             "is_shared",
+            "show_in_dashboard",
             "import_format",
             "created_at",
         )
@@ -262,10 +265,11 @@ class TransactionSerializer(MovementSerializer):
             "notes",
             "beneficiary",
             "transfer",
+            "is_adjustment",
             "recurring_transaction",
             "created_at",
         )
-        read_only_fields = ("transfer", "created_at")
+        read_only_fields = ("transfer", "is_adjustment", "created_at")
 
     def get_fields(self):
         fields = super().get_fields()
@@ -277,6 +281,8 @@ class TransactionSerializer(MovementSerializer):
     def validate(self, attrs):
         if self.instance is not None and self.instance.transfer_id is not None:
             raise serializers.ValidationError(TRANSFER_LEG_ERROR)
+        if self.instance is not None and self.instance.is_adjustment:
+            raise serializers.ValidationError(ADJUSTMENT_ERROR)
         return super().validate(attrs)
 
     def validate_recurring_transaction(self, value):
@@ -435,7 +441,7 @@ class TransactionFilterSerializer(serializers.Serializer):
     """The query parameters that filter the transaction list; tags match when the transaction has any of them."""
 
     wallet = serializers.PrimaryKeyRelatedField(required=False, queryset=Wallet.objects.all())
-    kind = serializers.ChoiceField(required=False, choices=["income", "expense", "transfer"])
+    kind = serializers.ChoiceField(required=False, choices=["income", "expense", "transfer", "adjustment"])
     category = CategoryFilterField(required=False, queryset=Category.objects.all())
     tag = serializers.PrimaryKeyRelatedField(many=True, required=False, queryset=Tag.objects.all())
     date_from = serializers.DateField(required=False)
@@ -447,6 +453,40 @@ class TransactionFilterSerializer(serializers.Serializer):
         if "date_from" in attrs and "date_to" in attrs and attrs["date_from"] > attrs["date_to"]:
             raise serializers.ValidationError({"date_to": _("The end date cannot precede the start date.")})
         return attrs
+
+
+class BalanceFilterSerializer(serializers.Serializer):
+    date = serializers.DateField(required=False)
+
+
+class BalanceAdjustmentSerializer(serializers.Serializer):
+    """The real balance of a wallet at the end of a day: a transaction makes up the difference with the computed one."""
+
+    date = serializers.DateField()
+    balance = serializers.DecimalField(max_digits=12, decimal_places=2)
+    notes = serializers.CharField(required=False, allow_blank=True)
+
+    def validate(self, attrs):
+        wallet = self.context["wallet"]
+        # Archived wallets do not receive new transactions
+        if wallet.is_archived:
+            raise serializers.ValidationError({"wallet": [_("This wallet is archived.")]})
+        attrs["amount"] = attrs["balance"] - wallet.balance(attrs["date"])
+        if attrs["amount"] == 0:
+            raise serializers.ValidationError({"balance": [_("The balance is already correct.")]})
+        return attrs
+
+    def create(self, validated_data):
+        wallet = self.context["wallet"]
+        return Transaction.objects.create(
+            wallet=wallet,
+            date=validated_data["date"],
+            amount=validated_data["amount"],
+            description=str(_("Balance correction")),
+            notes=validated_data.get("notes", ""),
+            beneficiary=wallet.default_beneficiary,
+            is_adjustment=True,
+        )
 
 
 class TransactionImportSerializer(serializers.Serializer):

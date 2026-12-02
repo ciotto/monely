@@ -95,6 +95,28 @@ describe("transactions", () => {
       expect(wrapper.findAll("tbody tr")[1].findAll("td")[4].classes()).toContain("text-income");
     });
 
+    it("shows the balance corrections, which are deleted but not edited", async () => {
+      // Not for anyone, even when the beneficiary is not who the wallet belongs to
+      const correction = {
+        ...TRANSACTIONS[1],
+        id: 10,
+        amount: "-12.00",
+        description: "Balance correction",
+        category: null,
+        beneficiary: null,
+        is_adjustment: true,
+      };
+      mockFetch({ ...LOOKUPS, "GET /api/transactions/": [200, page([correction])] });
+      const { wrapper } = await mountAt("/transactions");
+      expect(rows(wrapper)).toEqual([
+        ["Nov 5, 2026", "Balance correction", "Balance correction", "Bank", "-€12.00", "Delete"],
+      ]);
+      expect(wrapper.find("[data-adjustment]").attributes("title")).toBe(
+        "It aligns the balance with the real one: it is neither an income nor an expense.",
+      );
+      expect(wrapper.find("[data-beneficiary]").exists()).toBe(false);
+    });
+
     it("formats dates and amounts in the UI language", async () => {
       setLocale("it");
       mockFetch({ ...LOOKUPS, "GET /api/transactions/": [200, page(TRANSACTIONS.slice(0, 1))] });
@@ -117,6 +139,7 @@ describe("transactions", () => {
         "Income",
         "Expenses",
         "Transfers",
+        "Balance corrections",
       ]);
       expect(wrapper.findAll("select[name=category] option").map((option) => option.text())).toEqual([
         "All",

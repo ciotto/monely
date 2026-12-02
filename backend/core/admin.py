@@ -41,7 +41,7 @@ class ImportFormatInline(admin.StackedInline):
 @admin.register(Wallet)
 class WalletAdmin(admin.ModelAdmin):
     list_display = ("name", "currency", "is_shared", "is_archived")
-    list_filter = ("is_shared", "is_archived", "currency")
+    list_filter = ("is_shared", "is_archived", "show_in_dashboard", "currency")
     search_fields = ("name",)
     filter_horizontal = ("owners",)
     inlines = (ImportFormatInline,)
@@ -87,7 +87,7 @@ class ContributionAdmin(admin.ModelAdmin):
 @admin.register(Transaction)
 class TransactionAdmin(admin.ModelAdmin):
     list_display = ("date", "description", "amount", "wallet", "category", "beneficiary", "transfer")
-    list_filter = ("beneficiary", "wallet", "category", "tags")
+    list_filter = ("is_adjustment", "beneficiary", "wallet", "category", "tags")
     # The transactions of a transfer, and the occurrences of a recurring transaction, are kept consistent by the API
     readonly_fields = ("transfer", "recurring_transaction")
     search_fields = ("description", "notes")

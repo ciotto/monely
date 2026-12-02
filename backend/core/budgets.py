@@ -17,7 +17,9 @@ def build_budgets(month):
     """
     end = add_months(month, 1)
     rows = (
-        Transaction.objects.filter(transfer=None, recurring_transaction=None, date__gte=month, date__lt=end)
+        Transaction.objects.filter(
+            transfer=None, is_adjustment=False, recurring_transaction=None, date__gte=month, date__lt=end
+        )
         .exclude(category=None)
         .values("wallet__currency", "category")
         .annotate(total=Sum("amount"))

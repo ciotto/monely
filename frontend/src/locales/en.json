@@ -126,7 +126,8 @@
       "kinds": {
         "income": "Income",
         "expense": "Expenses",
-        "transfer": "Transfers"
+        "transfer": "Transfers",
+        "adjustment": "Balance corrections"
       },
       "category": "Category",
       "tag": "Tag",
@@ -190,7 +191,9 @@
     },
     "csv": "CSV",
     "statements": "Bank statements",
-    "toCheck": "Nothing to check | 1 movement to check | {n} movements to check"
+    "toCheck": "Nothing to check | 1 movement to check | {n} movements to check",
+    "adjustment": "Balance correction",
+    "adjustmentHint": "It aligns the balance with the real one: it is neither an income nor an expense."
   },
   "transfers": {
     "form": {
@@ -312,7 +315,8 @@
         "currency": "Currency",
         "is_archived": "Archived",
         "is_shared": "Joint wallet",
-        "owner": "Owner"
+        "owner": "Owner",
+        "show_in_dashboard": "Show the balance in the dashboard"
       },
       "currencyHint": "Three-letter ISO 4217 code, e.g. EUR. It cannot be changed later.",
       "currencyFixed": "The currency cannot be changed.",
@@ -353,10 +357,13 @@
         },
         "negate_amounts": "Invert the sign of the amounts",
         "negateHint": "For the statements that list the expenses as positive amounts, like some credit cards."
-      }
+      },
+      "dashboardHint": "Turn it off for the wallets whose transactions you enter only in part: their balance would be misleading. Their transactions still count in the totals, and the wallet can still be chosen in the dashboard."
     },
     "family": "Family",
-    "import": "Import statement"
+    "import": "Import statement",
+    "correctBalance": "Correct balance",
+    "hiddenFromDashboard": "Hidden from the dashboard"
   },
   "labels": {
     "loading": "Loading…",
@@ -633,5 +640,25 @@
     "family": "The family",
     "hint": "Who the transaction is for. When it is not for whom the wallet belongs to (the owner of a personal wallet, the family for a joint one), it counts in the family balance: e.g. a shared expense paid from a personal wallet, or a personal expense paid from a joint wallet.",
     "recurringHint": "Who the transaction is for, like the transactions that register its occurrences: when it is not for whom the wallet belongs to, it counts in the family balance."
+  },
+  "walletBalance": {
+    "title": "Correct balance",
+    "intro": "Enter the real balance, e.g. the one of the bank: a balance correction makes up the difference with the one computed from the transactions. It is neither an income nor an expense, so the reports, the budgets and the family balance ignore it.",
+    "fields": {
+      "date": "Date",
+      "balance": "Real balance ({currency})",
+      "notes": "Notes"
+    },
+    "computed": "Computed balance at the end of {date}: {balance}.",
+    "difference": "Correction: {amount}.",
+    "noDifference": "The balance is already correct.",
+    "notesPlaceholder": "Optional, e.g. lost receipts",
+    "save": "Correct",
+    "cancel": "Cancel",
+    "errors": {
+      "load": "Unable to load the wallet.",
+      "invalid": "Check the fields below.",
+      "generic": "Unable to correct the balance: try again later."
+    }
   }
 }

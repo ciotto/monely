@@ -177,6 +177,34 @@ class TestDashboardView:
         assert [item["currency"] for item in response.json()["currencies"]] == ["EUR", "USD"]
         assert [item["name"] for item in response.json()["wallets"]] == ["Bank"]
 
+    def test_hidden_wallets(self, user_client, wallet, groceries):
+        # Their transactions count, but their balances are listed only when they are chosen
+        hidden = Wallet.objects.create(name="Cash", show_in_dashboard=False)
+        create_transaction(hidden, datetime.date(2026, 11, 2), "-20", groceries)
+
+        response = user_client.get(self.url, {"month": "2026-11"})
+
+        assert response.json()["currencies"][0]["expenses"] == "-20.00"
+        assert [item["name"] for item in response.json()["wallets"]] == ["Bank"]
+
+        response = user_client.get(self.url, {"month": "2026-11", "wallet": hidden.pk})
+
+        assert response.json()["wallets"] == [{"id": hidden.pk, "name": "Cash", "currency": "EUR", "balance": "-20.00"}]
+
+    def test_balance_corrections(self, user_client, wallet, groceries):
+        # They change the balances, but they are neither income nor expenses
+        create_transaction(wallet, datetime.date(2026, 11, 2), "-20", groceries)
+        Transaction.objects.create(
+            wallet=wallet, date=datetime.date(2026, 11, 3), amount=-30, description="Fix", is_adjustment=True
+        )
+
+        response = user_client.get(self.url, {"month": "2026-11"})
+
+        summary = response.json()["currencies"][0]
+        assert (summary["income"], summary["expenses"]) == ("0.00", "-20.00")
+        assert [item["category"] for item in summary["categories"]] == [groceries.pk]
+        assert response.json()["wallets"][0]["balance"] == "-50.00"
+
     def test_only_previous_year(self, user_client, wallet, groceries):
         create_transaction(wallet, datetime.date(2025, 11, 2), "-20", groceries)
 

@@ -65,6 +65,7 @@ class TestTransactionListView:
             "notes": "November salary",
             "beneficiary": None,
             "transfer": None,
+            "is_adjustment": False,
             "recurring_transaction": None,
             "created_at": transaction.created_at.isoformat().replace("+00:00", "Z"),
         }
@@ -102,12 +103,19 @@ class TestTransactionListView:
         assert response.status_code == 403
 
     @pytest.mark.parametrize(
-        "kind,expected", [("income", ["salary"]), ("expense", ["shopping"]), ("transfer", ["out", "in"])]
+        "kind,expected",
+        [
+            ("income", ["salary"]),
+            ("expense", ["shopping"]),
+            ("transfer", ["out", "in"]),
+            ("adjustment", ["correction"]),
+        ],
     )
     def test_filter_by_kind(self, user_client, wallet, kind, expected):
-        # The transactions of a transfer are neither income nor expenses
+        # The transactions of a transfer and the balance corrections are neither income nor expenses
         transfer = Transfer.objects.create()
         transactions = {
+            "correction": create_transaction(wallet, day=5, amount="-3.00", is_adjustment=True),
             "salary": create_transaction(wallet, day=4, amount="1500.00"),
             "shopping": create_transaction(wallet, day=3),
             "out": create_transaction(wallet, day=2, amount="-50.00", transfer=transfer),
@@ -137,8 +145,9 @@ class TestTransactionListView:
     def test_filter_without_category(self, user_client, wallet, category):
         transaction = create_transaction(wallet)
         create_transaction(wallet, category=category)
-        # The transactions of a transfer are not listed as uncategorized
+        # The transactions of a transfer and the balance corrections are not listed as uncategorized
         create_transaction(wallet, transfer=Transfer.objects.create())
+        create_transaction(wallet, is_adjustment=True)
 
         response = user_client.get(self.url, {"category": "none"})
 
@@ -146,8 +155,9 @@ class TestTransactionListView:
 
     @pytest.mark.parametrize("for_family, expected", [(True, [1]), (False, [0])])
     def test_filter_by_beneficiary(self, user_client, user, wallet, for_family, expected):
-        # The transfers are never for anyone
+        # The transfers and the balance corrections are never for anyone
         create_transaction(wallet, transfer=Transfer.objects.create())
+        create_transaction(wallet, is_adjustment=True)
         transactions = [create_transaction(wallet, beneficiary=user), create_transaction(wallet)]
 
         response = user_client.get(self.url, {"beneficiary": "family" if for_family else user.pk})
@@ -435,6 +445,24 @@ class TestTransactionDetail:
 
         assert response.status_code == 400
         assert set(response.json()) == {"wallet"}
+
+    def test_update_balance_correction(self, user_client, wallet):
+        transaction = create_transaction(wallet, is_adjustment=True)
+
+        response = user_client.patch(self.url(transaction), {"amount": "-11"}, format="json")
+
+        assert response.status_code == 400
+        assert response.json() == {
+            "non_field_errors": ["This transaction corrects the balance: delete it and correct the balance again."]
+        }
+
+    def test_delete_balance_correction(self, user_client, wallet):
+        transaction = create_transaction(wallet, is_adjustment=True)
+
+        response = user_client.delete(self.url(transaction))
+
+        assert response.status_code == 204
+        assert not Transaction.objects.exists()
 
     def test_delete(self, user_client, wallet):
         transaction = create_transaction(wallet)

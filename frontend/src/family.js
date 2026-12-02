@@ -32,7 +32,8 @@ export function defaultBeneficiary(wallet) {
   return !wallet.is_shared && wallet.owners.length === 1 ? wallet.owners[0] : null;
 }
 
-// Whether a transaction moves a contribution in the family balance: it is for someone else than who pays it
+// Whether a transaction moves a contribution in the family balance: it is for someone else than who pays it; the
+// transfers and the balance corrections are not for anyone
 export function movesContribution(transaction, wallet) {
-  return !transaction.transfer && transaction.beneficiary !== defaultBeneficiary(wallet);
+  return !transaction.transfer && !transaction.is_adjustment && transaction.beneficiary !== defaultBeneficiary(wallet);
 }

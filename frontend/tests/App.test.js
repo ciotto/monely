@@ -476,7 +476,7 @@ describe("App", () => {
       { id: 1, name: "Bank", currency: "EUR", owners: [1], is_archived: false, is_shared: false },
       { id: 2, name: "Old card", currency: "USD", owners: [2], is_archived: true, is_shared: false },
       { id: 3, name: "Joint", currency: "EUR", owners: [], is_archived: false, is_shared: true },
-    ];
+    ].map((wallet) => ({ show_in_dashboard: true, ...wallet }));
 
     const rows = (wrapper) => wrapper.findAll("tbody tr").map((row) => row.findAll("td").map((cell) => cell.text()));
 
@@ -500,13 +500,26 @@ describe("App", () => {
         "Actions",
       ]);
       // The joint wallets belong to the whole family
+      // The balance of the archived wallets is not corrected, as they do not receive new transactions
       expect(rows(wrapper)).toEqual([
-        ["Bank", "EUR", "Anna Bianchi", "Active", "EditArchive"],
-        ["Joint", "EUR", "Family", "Active", "EditArchive"],
+        ["Bank", "EUR", "Anna Bianchi", "Active", "Correct balanceEditArchive"],
+        ["Joint", "EUR", "Family", "Active", "Correct balanceEditArchive"],
       ]);
+      expect(wrapper.find("a[href='/wallets/1/balance']").exists()).toBe(true);
+      expect(wrapper.find("[data-hidden]").exists()).toBe(false);
 
       await wrapper.find("input[name=show_archived]").setChecked(true);
       expect(rows(wrapper)[1]).toEqual(["Old card", "USD", "luca@example.com", "Archived", "EditRestore"]);
+    });
+
+    it("marks the wallets hidden from the dashboard", async () => {
+      mockFetch({
+        "GET /api/auth/me/": [200, USER],
+        "GET /api/wallets/": [200, [{ ...WALLETS[0], show_in_dashboard: false }]],
+        "GET /api/wallets/owners/": [200, OWNERS],
+      });
+      const { wrapper } = await mountAt("/wallets");
+      expect(wrapper.find("[data-hidden]").text()).toBe("Hidden from the dashboard");
     });
 
     it("links the import of the statements of the active wallets with an import format", async () => {
@@ -525,7 +538,11 @@ describe("App", () => {
       });
       const { wrapper } = await mountAt("/wallets");
       await wrapper.find("input[name=show_archived]").setChecked(true);
-      expect(rows(wrapper).map((row) => row[4])).toEqual(["Import statementEditArchive", "EditRestore", "EditArchive"]);
+      expect(rows(wrapper).map((row) => row[4])).toEqual([
+        "Import statementCorrect balanceEditArchive",
+        "EditRestore",
+        "Correct balanceEditArchive",
+      ]);
       expect(wrapper.find("a[href='/wallets/1/import']").exists()).toBe(true);
     });
 
@@ -639,6 +656,7 @@ describe("App", () => {
         owners: [2],
         is_archived: false,
         is_shared: false,
+        show_in_dashboard: true,
         import_format: null,
       });
       expect(router.currentRoute.value.name).toBe("wallets");
@@ -673,6 +691,7 @@ describe("App", () => {
         owners: [2],
         is_archived: false,
         is_shared: false,
+        show_in_dashboard: true,
       };
       const fetch = mockFetch({
         "GET /api/auth/me/": [200, USER],
@@ -689,8 +708,12 @@ describe("App", () => {
       expect(wrapper.findAll("input[name=owner]").map((input) => input.element.checked)).toEqual([false, true]);
       expect(wrapper.find("input[name=is_shared]").element.checked).toBe(false);
 
+      expect(wrapper.find("input[name=show_in_dashboard]").element.checked).toBe(true);
+
       await fill(wrapper, { name: "Main bank" });
       await wrapper.find("input[name=is_archived]").setChecked(true);
+      // e.g. a wallet whose transactions are entered only in part
+      await wrapper.find("input[name=show_in_dashboard]").setChecked(false);
       await submit(wrapper);
       const [url, { method, body }] = fetch.mock.calls.at(-3);
       expect([url, method]).toEqual(["/api/wallets/3/", "PATCH"]);
@@ -699,6 +722,7 @@ describe("App", () => {
         owners: [2],
         is_archived: true,
         is_shared: false,
+        show_in_dashboard: false,
         import_format: null,
       });
       expect(router.currentRoute.value.name).toBe("wallets");

@@ -49,7 +49,8 @@ def reconcile(wallets):
     if not movements:
         return {}
     dates = [date for _id, _wallet, date, _amount in movements]
+    # A balance correction makes up for many movements, so it reconciles none of them
     transactions = Transaction.objects.filter(
-        wallet__in=wallets, date__gte=min(dates) - TOLERANCE, date__lte=max(dates) + TOLERANCE
+        wallet__in=wallets, is_adjustment=False, date__gte=min(dates) - TOLERANCE, date__lte=max(dates) + TOLERANCE
     ).values_list("id", "wallet", "date", "amount")
     return match(movements, transactions)

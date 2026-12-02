@@ -31,7 +31,8 @@ shows where the money goes. It is designed to be used by a single household, wit
 - **User**: custom user model that logs in with email (no username).
 - **Wallet**: a place where money lives (bank account, cash, credit card, ...). It has a name, a single currency and can
   be archived instead of deleted. A personal wallet has exactly one owner (a user); a **joint** wallet has none, as it
-  belongs to the whole family and receives its contributions.
+  belongs to the whole family and receives its contributions. A wallet whose transactions are entered only in part can
+  be hidden from the dashboard: its balance is not listed, but its transactions still count in the totals.
 - **Import format**: how to read the statements (CSV or xlsx) that the bank of a wallet exports, at most one per wallet:
   the headers of the date, amount (or income and expense) and description columns, the date format, the decimal
   separator, the CSV delimiter and whether to invert the sign of the amounts.
@@ -49,7 +50,11 @@ shows where the money goes. It is designed to be used by a single household, wit
   category, any number of tags and who it is **for**: a user or the whole family. Unless stated otherwise it is for whom
   the money of the wallet belongs to (the owner of a personal wallet, the family for a joint one); otherwise it counts
   in the family balance (e.g. a shared expense paid from a personal wallet, a personal expense paid from a joint one).
-  The transactions of a transfer are for no one.
+  The transactions of a transfer are for no one. A **balance correction** is a transaction that aligns the balance of a
+  wallet with the real one (e.g. after some transactions were lost): from the wallet list, enter the real balance at the
+  end of a day and it makes up the difference with the computed one. It changes the balance, but it is neither an income
+  nor an expense: the reports, the budgets, the family balance and the bank reconciliation ignore it. It cannot be
+  edited, as it depends on the balance when it was entered: delete it and correct the balance again.
 - **Transfer**: moves money between two wallets with the same currency, as a pair of transactions (outgoing and
   incoming) that share date, amount, description and notes and are edited and deleted together.
 - **Recurring transaction**: a transaction that repeats every N weeks, months or years from a first due date, until an
@@ -79,9 +84,9 @@ shows where the money goes. It is designed to be used by a single household, wit
   occurrences are suggested above the transaction list, to register them with the form already filled in (date, amount
   and the rest can still be changed) or to skip them. A monthly one on the 31st falls on the last day of shorter months.
 - **CSV export/import**: export the filtered transactions to CSV (`date,wallet,currency,amount,description,category,
-  tags,notes,transfer,shared,beneficiary`, tags separated by `|`; `shared` is `1` for a transaction for the family and
-  `beneficiary` the email of the user it is for, both empty when it is for whom the wallet belongs to and optional on
-  import) and import them back; wallets, categories and tags are matched by name
+  tags,notes,transfer,shared,beneficiary,adjustment`, tags separated by `|`; `shared` is `1` for a transaction for the
+  family and `beneficiary` the email of the user it is for, both empty when it is for whom the wallet belongs to and
+  optional on import; `adjustment` is `1` for a balance correction, optional on import) and import them back; wallets, categories and tags are matched by name
   (case-insensitive) and created when missing, the two rows of a transfer share the value of the `transfer` column,
   and a file with any invalid row is rejected as a whole.
 - **Bank statements import**: each wallet can have its import format; from the wallet list, upload a statement (CSV or

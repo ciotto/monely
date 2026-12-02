@@ -80,7 +80,12 @@ def build_family_balance(month):
             # A transfer to a personal wallet without a single owner is ignored
             if row["other_wallet"] in sources:
                 move(sources[row["wallet"]], sources[row["other_wallet"]], row["total"], ("transfers", "transfers"))
-        for row in transactions.filter(transfer=None).values("wallet", "beneficiary").annotate(total=Sum("amount")):
+        # The balance corrections are not for anyone
+        for row in (
+            transactions.filter(transfer=None, is_adjustment=False)
+            .values("wallet", "beneficiary")
+            .annotate(total=Sum("amount"))
+        ):
             move(sources[row["wallet"]], row["beneficiary"], row["total"], ("paid_for_others", "paid_by_others"))
 
         start = contribution.start_month

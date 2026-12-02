@@ -49,6 +49,8 @@ from core.serializers import (
     RECURRING_ENDED_ERROR,
     TRANSFER_LEG_ERROR,
     AdminUserSerializer,
+    BalanceAdjustmentSerializer,
+    BalanceFilterSerializer,
     BankMovementFilterSerializer,
     BankMovementSerializer,
     BudgetSerializer,
@@ -158,6 +160,28 @@ class WalletListView(ListCreateAPIView):
 class WalletDetailView(RetrieveUpdateAPIView):
     queryset = Wallet.objects.select_related("import_format").prefetch_related("owners")
     serializer_class = WalletSerializer
+
+
+class WalletBalanceView(GenericAPIView):
+    """
+    The balance of the wallet at the end of a day (today by default), computed from its transactions; posting the real
+    one adds a balance correction for the difference.
+    """
+
+    queryset = Wallet.objects.prefetch_related("owners")
+
+    def get(self, request, pk):
+        wallet = self.get_object()
+        filters = BalanceFilterSerializer(data=request.query_params)
+        filters.is_valid(raise_exception=True)
+        date = filters.validated_data.get("date", timezone.localdate())
+        return Response({"date": date, "balance": f"{wallet.balance(date):.2f}"})
+
+    def post(self, request, pk):
+        serializer = BalanceAdjustmentSerializer(data=request.data, context={"wallet": self.get_object()})
+        serializer.is_valid(raise_exception=True)
+        adjustment = serializer.save()
+        return Response(TransactionSerializer(adjustment).data, status=status.HTTP_201_CREATED)
 
 
 class StatementImportView(GenericAPIView):
@@ -273,11 +297,12 @@ class FamilyBalanceView(APIView):
 class TransactionFilterMixin:
     """Filters the transactions with the query parameters of the list."""
 
-    # Like in the dashboard, the transactions of a transfer are neither income nor expenses
+    # Like in the dashboard, the transactions of a transfer and the balance corrections are neither income nor expenses
     kinds = {
-        "income": Q(transfer=None, amount__gt=0),
-        "expense": Q(transfer=None, amount__lt=0),
+        "income": Q(transfer=None, is_adjustment=False, amount__gt=0),
+        "expense": Q(transfer=None, is_adjustment=False, amount__lt=0),
         "transfer": Q(transfer__isnull=False),
+        "adjustment": Q(is_adjustment=True),
     }
 
     def get_queryset(self):
@@ -293,10 +318,10 @@ class TransactionFilterMixin:
         if data.get("category"):
             queryset = queryset.filter(category=data["category"])
         elif "category" in data:
-            # The transactions of a transfer have no category either, but they are shown as transfers
-            queryset = queryset.filter(category=None, transfer=None)
+            # Transfers and balance corrections have no category either, but they are shown as such
+            queryset = queryset.filter(category=None, transfer=None, is_adjustment=False)
         if "beneficiary" in data:
-            queryset = queryset.filter(beneficiary=data["beneficiary"], transfer=None)
+            queryset = queryset.filter(beneficiary=data["beneficiary"], transfer=None, is_adjustment=False)
         if data.get("tag"):
             queryset = queryset.filter(tags__in=data["tag"]).distinct()
         if "date_from" in data:

@@ -165,6 +165,8 @@ class TestBudgetSummaryView:
         create_transaction(wallet, datetime.date(2026, 11, 10), "-100", None)
         create_transaction(wallet, datetime.date(2026, 11, 10), "-20", car)
         create_transaction(wallet, datetime.date(2026, 11, 10), "-100", None, transfer=Transfer.objects.create())
+        # Nor do the balance corrections, which have no category anyway
+        create_transaction(wallet, datetime.date(2026, 11, 10), "-100", groceries, is_adjustment=True)
 
         response = user_client.get(self.url, {"month": "2026-11"})
 

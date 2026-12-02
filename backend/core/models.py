@@ -75,6 +75,8 @@ class Wallet(models.Model):
     is_archived = models.BooleanField(_("archived"), default=False)
     # A joint wallet, which receives the family contributions (see the family balance)
     is_shared = models.BooleanField(_("joint wallet"), default=False)
+    # Hidden when its transactions are entered only in part, so its balance would be misleading
+    show_in_dashboard = models.BooleanField(_("shown in the dashboard"), default=True)
     created_at = models.DateTimeField(_("created at"), auto_now_add=True)
 
     class Meta:
@@ -90,6 +92,10 @@ class Wallet(models.Model):
         """Who its transactions are for unless stated otherwise: the owner of a personal wallet, or the family."""
         owners = self.owners.all()
         return owners[0] if not self.is_shared and len(owners) == 1 else None
+
+    def balance(self, date):
+        """The balance at the end of a day, computed from the transactions up to that day."""
+        return self.transactions.filter(date__lte=date).aggregate(total=models.Sum("amount", default=0))["total"]
 
 
 class ImportFormat(models.Model):
@@ -341,6 +347,9 @@ class Transaction(models.Model):
         related_name="transactions",
         verbose_name=_("transfer"),
     )
+    # Aligns the balance of the wallet with the real one, e.g. after some transactions were not entered: it changes the
+    # balance, but it is neither an income nor an expense, so the reports and the family balance ignore it
+    is_adjustment = models.BooleanField(_("balance correction"), default=False)
     # Set when the transaction registers an occurrence of a recurring transaction
     recurring_transaction = models.ForeignKey(
         "RecurringTransaction",

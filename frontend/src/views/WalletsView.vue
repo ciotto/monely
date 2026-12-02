@@ -92,6 +92,9 @@ onMounted(async () => {
               <td class="px-4 py-2">{{ ownerNames(wallet) }}</td>
               <td class="px-4 py-2" :class="{ 'text-slate-400': wallet.is_archived }">
                 {{ $t(wallet.is_archived ? "wallets.statuses.archived" : "wallets.statuses.active") }}
+                <span v-if="!wallet.show_in_dashboard" data-hidden class="block text-xs text-slate-400">
+                  {{ $t("wallets.hiddenFromDashboard") }}
+                </span>
               </td>
               <td class="px-4 py-2 text-right whitespace-nowrap">
                 <RouterLink
@@ -100,6 +103,13 @@ onMounted(async () => {
                   class="mr-3 text-brand hover:text-brand-dark"
                 >
                   {{ $t("wallets.import") }}
+                </RouterLink>
+                <RouterLink
+                  v-if="!wallet.is_archived"
+                  :to="{ name: 'wallet-balance', params: { id: wallet.id } }"
+                  class="mr-3 text-brand hover:text-brand-dark"
+                >
+                  {{ $t("wallets.correctBalance") }}
                 </RouterLink>
                 <RouterLink
                   :to="{ name: 'wallet-edit', params: { id: wallet.id } }"

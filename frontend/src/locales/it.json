@@ -126,7 +126,8 @@
       "kinds": {
         "income": "Entrate",
         "expense": "Uscite",
-        "transfer": "Trasferimenti"
+        "transfer": "Trasferimenti",
+        "adjustment": "Correzioni saldo"
       },
       "category": "Categoria",
       "tag": "Tag",
@@ -190,7 +191,9 @@
     },
     "csv": "CSV",
     "statements": "Estratti conto",
-    "toCheck": "Niente da controllare | 1 movimento della banca da controllare | {n} movimenti della banca da controllare"
+    "toCheck": "Niente da controllare | 1 movimento della banca da controllare | {n} movimenti della banca da controllare",
+    "adjustment": "Correzione saldo",
+    "adjustmentHint": "Allinea il saldo a quello reale: non è né un'entrata né una spesa."
   },
   "transfers": {
     "form": {
@@ -312,7 +315,8 @@
         "currency": "Valuta",
         "is_archived": "Archiviato",
         "is_shared": "Portafoglio comune",
-        "owner": "Titolare"
+        "owner": "Titolare",
+        "show_in_dashboard": "Mostra il saldo nella dashboard"
       },
       "currencyHint": "Codice ISO 4217 di tre lettere, ad esempio EUR. Non potrà essere cambiato.",
       "currencyFixed": "La valuta non può essere cambiata.",
@@ -353,10 +357,13 @@
         },
         "negate_amounts": "Inverti il segno degli importi",
         "negateHint": "Per gli estratti conto che riportano le uscite come importi positivi, come alcune carte di credito."
-      }
+      },
+      "dashboardHint": "Disattivalo per i portafogli di cui registri solo una parte dei movimenti: il loro saldo sarebbe fuorviante. I loro movimenti contano comunque nei totali, e il portafoglio si può ancora scegliere nella dashboard."
     },
     "family": "Famiglia",
-    "import": "Importa estratto conto"
+    "import": "Importa estratto conto",
+    "correctBalance": "Correggi saldo",
+    "hiddenFromDashboard": "Nascosto nella dashboard"
   },
   "labels": {
     "loading": "Caricamento…",
@@ -633,5 +640,25 @@
     "family": "La famiglia",
     "hint": "Per chi è il movimento. Se non è per chi possiede il portafoglio (il proprietario di un portafoglio personale, la famiglia per uno comune), conta nel bilancio familiare: per esempio una spesa comune pagata da un portafoglio personale, o una spesa personale pagata da un portafoglio comune.",
     "recurringHint": "Per chi è il movimento, come per i movimenti che registrano le sue occorrenze: se non è per chi possiede il portafoglio, conta nel bilancio familiare."
+  },
+  "walletBalance": {
+    "title": "Correggi saldo",
+    "intro": "Inserisci il saldo reale, ad esempio quello della banca: una correzione del saldo copre la differenza con quello calcolato dai movimenti. Non è né un'entrata né una spesa, quindi report, budget e bilancio familiare la ignorano.",
+    "fields": {
+      "date": "Data",
+      "balance": "Saldo reale ({currency})",
+      "notes": "Note"
+    },
+    "computed": "Saldo calcolato a fine {date}: {balance}.",
+    "difference": "Correzione: {amount}.",
+    "noDifference": "Il saldo è già corretto.",
+    "notesPlaceholder": "Facoltative, ad esempio scontrini persi",
+    "save": "Correggi",
+    "cancel": "Annulla",
+    "errors": {
+      "load": "Impossibile caricare il portafoglio.",
+      "invalid": "Controlla i campi qui sotto.",
+      "generic": "Impossibile correggere il saldo: riprova più tardi."
+    }
   }
 }

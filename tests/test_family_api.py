@@ -95,6 +95,8 @@ class TestFamilyBalanceView:
         create_transaction(joint, datetime.date(2026, 11, 8), "-120.00", beneficiary=bruno)
         create_transaction(holiday, datetime.date(2026, 11, 8), "20.00", beneficiary=bruno)
         create_transaction(joint, datetime.date(2026, 11, 8), "-80.00")
+        # The balance corrections are not for anyone
+        create_transaction(anna_bank, datetime.date(2026, 11, 9), "-70.00", beneficiary=None, is_adjustment=True)
         # An expense paid for another member
         create_transaction(bruno_bank, datetime.date(2026, 11, 9), "-40.00", beneficiary=anna)
         # Withdrawals from the joint wallets, and settlements between the members

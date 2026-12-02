@@ -377,11 +377,20 @@ class TestBankMovementListView:
         # Archived wallets do not receive new transactions
         archived = Wallet.objects.create(name="Old", is_archived=True)
         create_movement(archived, 2, "-3.00")
+        # A balance correction does not reconcile a movement, even with the same amount
+        corrected = create_movement(wallet, 5, "-12.00")
+        Transaction.objects.create(
+            wallet=wallet,
+            date=datetime.date(2026, 11, 5),
+            amount=Decimal("-12.00"),
+            description="Fix",
+            is_adjustment=True,
+        )
 
         def ids(status):
             return [item["id"] for item in user_client.get(self.url, {"status": status}).json()]
 
-        assert ids("missing") == [missing.pk]
+        assert ids("missing") == [corrected.pk, missing.pk]
         assert ids("reconciled") == [reconciled.pk]
         assert ids("ignored") == [ignored.pk]
 
